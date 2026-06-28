@@ -1,0 +1,74 @@
+src/
+├── assets/                 # Global static files
+│   ├── icons/              # Custom brand SVGs (not covered by Lucide)
+│   └── images/             # Static marketing images, fallback user avatars
+│
+├── config/                 # Global environment configurations
+│   ├── env.ts              # Validates and exports typed process.env / import.meta.env
+│   └── constants.ts        # App-wide fixed configurations (e.g., PAGINATION_LIMIT = 20)
+│
+├── components/             # BUSINESS-AGNOSTIC REUSABLE BUILDING BLOCKS
+│   ├── layout/             # High-level wireframe wrappers
+│   │   ├── Header.tsx      # Main application nav header
+│   │   ├── Footer.tsx      # Application footer
+│   │   └── Layout.tsx      # Combines Header + Footer + Sidebars around {children}
+│   └── ui/                 # Atomic design tokens (shadcn/ui style primitives)
+│       ├── Button.tsx
+│       ├── Input.tsx
+│       ├── Dialog.tsx
+│       └── Dropdown.tsx
+│
+├── features/               # SELF-CONTAINED DOMAIN ENGINES (The "What")
+│   ├── auth/               # Auth Domain
+│   │   ├── components/     # LoginForm.tsx, RegisterCard.tsx
+│   │   ├── hooks/          # useAuth.ts, useSession.ts
+│   │   ├── services/       # authApi.ts (Axios requests)
+│   │   ├── types.ts        # User/Session TypeScript types
+│   │   └── index.ts        # Public API barrel file for this feature
+│   │
+│   ├── dashboard/          # Dashboard/Metrics Domain
+│   │   ├── components/     # MetricsGrid.tsx, PerformanceChart.tsx
+│   │   ├── hooks/          # useDashboardData.ts
+│   │   └── index.ts
+│   │
+│   └── billing/            # Payments/Stripe Domain
+│       ├── components/     # PricingCards.tsx, InvoiceHistoryTable.tsx
+│       ├── hooks/          # useStripeCheckout.ts
+│       └── index.ts
+│
+├── hooks/                  # SYSTEM-WIDE UTILITY CUSTOM HOOKS
+│   ├── useDebounce.ts      # Delays search inputs
+│   ├── useLocalStorage.ts  # Synchronizes state into browser storage
+│   └── useMediaQuery.ts    # Custom responsive design breakpoint observer
+│
+├── lib/                    # SDK INITIALIZATIONS & CONFIG WRAPPERS
+│   ├── axios.ts            # Configured Axios instance with interceptors (JWT injection)
+│   ├── reactQuery.ts       # React Query / TanStack Client config (caching policies)
+│   └── stripe.ts           # Stripe front-end SDK configuration
+│
+├── pages/                  # THE ROUTE DESTINATIONS (The "Where")
+│   ├── auth/
+│   │   └── LoginPage.tsx   # Mounted at /login (Imports LoginForm from auth feature)
+│   ├── dashboard/
+│   │   └── MetricsPage.tsx # Mounted at /dashboard (Imports components from dashboard feature)
+│   ├── settings/
+│   │   └── BillingPage.tsx # Mounted at /settings/billing (Imports components from billing feature)
+│   └── Home.tsx            # Mounted at / (Landing view)
+│
+├── routes/                 # ROUTING PROTOCOLS
+│   ├── AppRoutes.tsx       # Core central routing table configuration map
+│   └── ProtectedRoute.tsx  # Route guard component checking authentication status
+│
+├── store/                  # GLOBAL STATE MANAGEMENT CLIENTS
+│   └── appStore.ts         # Lightweight Zustand store for UI toggles, global alerts
+│
+├── types/                  # GLOBAL TYPESCRIPT CONFIGURATIONS
+│   └── api.ts              # Unified server error response formats
+│
+├── utils/                  # PURE DETERMINISTIC FUNCTIONS
+│   ├── formatCurrency.ts   # Formats raw numbers to '$0.00'
+│   └── formatDate.ts       # Formats ISO strings into human readable layouts
+│
+├── App.tsx                 # Core App Bootstrapper (Declares global context providers)
+├── main.tsx                # Hard mounts React system to DOM index.html node
+└── index.css               # Global Tailwind CSS configurationss

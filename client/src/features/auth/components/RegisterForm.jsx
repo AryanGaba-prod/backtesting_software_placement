@@ -1,68 +1,137 @@
-import React from "react";
-import { Box, TextField, Button } from "@mui/material";
+import React, { useState } from "react";
+import { Box, IconButton, InputAdornment } from "@mui/material";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
+import { clientRegisterSchema } from "../../../../../shared/src/validators/authValidator";
 import { PrimaryTextField } from "../../../components/ui/Input";
 import { PrimaryButton } from "../../../components/ui/Button";
 
-// Reuses the identical input styling blueprint
-const fieldStyles = {
-  mb: 2,
-  "& .MuiOutlinedInput-root": {
-    color: "#F1F5F9",
-    backgroundColor: "rgba(2, 4, 8, 0.5)",
-    "& fieldset": { borderColor: "rgba(241, 245, 249, 0.12)" },
-    "&:hover fieldset": { borderColor: "rgba(0, 200, 150, 0.4)" },
-    "&.Mui-focused fieldset": { borderColor: "#00C896" },
-  },
-  "& .MuiInputLabel-root": {
-    color: "#94A3B8",
-    "&.Mui-focused": { color: "#00C896" },
-  },
-};
+export default function RegisterForm({ onSubmit, loading }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-export default function RegisterForm() {
-  const handleSubmit = (e) => {
+  const handlePreventCopyPaste = (e) => {
     e.preventDefault();
-    // Connect production registration endpoint hook here
   };
 
+  const {
+    register,
+    handleSubmit,
+    trigger, // 💡 Extract the trigger function from useForm
+    watch,   // 💡 Extract watch to monitor password changes
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(clientRegisterSchema),
+    defaultValues: { username: "", email: "", password: "", confirmPassword: "" },
+  });
+
+  // Intermediate submit handler to strip confirmPassword before hitting the backend
+  const handleFormSubmit = (data) => {
+    const { confirmPassword, ...apiData } = data;
+    onSubmit(apiData);
+  };
+
+  // 1. We register the fields but add an onChange trigger to the main password field
+  const passwordRegister = register("password", {
+    onChange: () => {
+      // If there is already an active error on confirmPassword, clear/revalidate it 
+      if (errors.confirmPassword) {
+        trigger("confirmPassword");
+      }
+    }
+  });
+
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
-      {/* <TextField fullWidth label="Full Name" type="text" required sx={fieldStyles} /> */}
+    <Box component="form" onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+      <PrimaryTextField
+        label="Username"
+        type="text"
+        required
+        disabled={loading}
+        {...register("username")}
+        error={!!errors.username}
+        helperText={errors.username?.message}
+      />
+
       <PrimaryTextField
         label="Email Address"
         type="email"
         required
-        value={""}
-        // onChange={(e) => setEmail(e.target.value)}
-        // disabled={loading}
+        disabled={loading}
+        {...register("email")}
+        error={!!errors.email}
+        helperText={errors.email?.message}
       />
+
+      {/* Password Field */}
       <PrimaryTextField
         label="Password"
-        type="password"
+        type={showPassword ? "text" : "password"}
         required
-        value={""}
-        // onChange={(e) => setEmail(e.target.value)}
-        // disabled={loading}
+        disabled={loading}
+        // 2. Destructure our custom password registration containing the onChange trigger
+        {...passwordRegister} 
+        error={!!errors.password}
+        helperText={errors.password?.message}
+        onPaste={handlePreventCopyPaste}
+        onCopy={handlePreventCopyPaste}
+        slotProps={{
+          input: {
+            endAdornment: (
+              <InputAdornment position="end" sx={{ mr: 1 }}>
+                <IconButton
+                  aria-label="toggle password visibility"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  edge="end"
+                  sx={{ color: "rgba(241, 245, 249, 0.4)", "&:hover": { color: "#00C896" } }}
+                >
+                  {!showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </IconButton>
+              </InputAdornment>
+            ),
+          },
+        }}
       />
 
+      {/* Confirm Password Field */}
       <PrimaryTextField
         label="Confirm Password"
-        type="confirm_password"
+        type={showConfirmPassword ? "text" : "password"}
         required
-        value={""}
-        // onChange={(e) => setEmail(e.target.value)}
-        // disabled={loading}
+        disabled={loading}
+        {...register("confirmPassword")}
+        error={!!errors.confirmPassword}
+        helperText={errors.confirmPassword?.message}
+        onPaste={handlePreventCopyPaste}
+        onCopy={handlePreventCopyPaste}
+        slotProps={{
+          input: {
+            endAdornment: (
+              <InputAdornment position="end" sx={{ mr: 1 }}>
+                <IconButton
+                  aria-label="toggle confirm password visibility"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  edge="end"
+                  sx={{ color: "rgba(241, 245, 249, 0.4)", "&:hover": { color: "#00C896" } }}
+                >
+                  {!showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </IconButton>
+              </InputAdornment>
+            ),
+          },
+        }}
       />
 
-      <PrimaryButton
-        type="submit"
-        fullWidth
-        sx={{
-          mt: "1rem",
-          fontWeight: "700",
-        }}
+      <PrimaryButton 
+        type="submit" 
+        fullWidth 
+        disabled={loading} 
+        sx={{ mt: "1rem", fontWeight: "700" }}
       >
-        Create Free Account
+        {loading ? "Creating Account..." : "Create Account"}
       </PrimaryButton>
     </Box>
   );

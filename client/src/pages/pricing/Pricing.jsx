@@ -1,53 +1,58 @@
 import React from "react";
-import { Box, Container, Typography, Button, Card, List, ListItem, ListItemIcon, ListItemText, Chip } from "@mui/material";
+import {
+  Box,
+  Container,
+  Typography,
+  Button,
+  Card,
+  List,
+  ListItem,
+  ListItemIcon,
+  ListItemText,
+  Chip,
+} from "@mui/material";
 import { Check, Sparkles, Clock } from "lucide-react";
+import { COLORS } from "../../constant";
 
-const COLORS = {
-  BG_GRADIENT: "linear-gradient(180deg, #060B19 0%, #020408 100%)",
-  MAIN_WHITE: "#F1F5F9",
-  SUB_TEXT: "#94A3B8",
-  BRAND_GREEN: "#00C896",
-  BRAND_BLUE: "#3B82F6",
-  CARD_BORDER: "rgba(241, 245, 249, 0.08)",
-  GLASS_BG: "linear-gradient(135deg, rgba(6, 11, 25, 0.7) 0%, rgba(2, 4, 8, 0.95) 100%)"
-};
 
 const tiers = [
   {
     title: "Free Tier",
     price: "₹0",
     period: "forever",
-    description: "Perfect for testing basic strategy logic and getting familiar with the platform.",
+    description:
+      "Perfect for testing basic strategy logic and getting familiar with the platform.",
     features: [
       "5 backtests per day",
       "End-of-day (EOD) historical data",
       "1 saved strategy profile",
       "Basic performance analytics indicators",
-      "Community discord support"
+      "Community discord support",
     ],
     buttonText: "Get Started Free",
     premium: false,
     comingSoon: false,
-    accent: COLORS.SUB_TEXT
+    accent: COLORS.MAIN_SUB_TEXT,
   },
   {
     title: "Basic Pass",
     price: "₹2,499",
     period: "3 months access",
     subPrice: "~₹833 / month",
-    description: "Designed for serious retail traders building a consistent mechanical edge.",
+    description:
+      "Designed for serious retail traders building a consistent mechanical edge.",
     features: [
       "Unlimited backtests",
       "Minute-level historical data access",
       "10 saved strategy profiles",
       "Advanced portfolio drawdown analysis",
       "Priority server queue execution",
-      "Email and chat support response within 12h"
+      "Email and chat support response within 12h",
     ],
     buttonText: "Unlock Basic Access",
     premium: true,
     comingSoon: true,
-    accent: COLORS.BRAND_GREEN
+    accent: COLORS.GREEN_SUB_TEXT,
   },
   {
     title: "Advanced Pro",
@@ -55,27 +60,28 @@ const tiers = [
     period: "6 months access",
     subPrice: "~₹666 / month",
     badge: "Save 20%",
-    description: "Built for quantitative researchers handling multi-asset or high-frequency loops.",
+    description:
+      "Built for quantitative researchers handling multi-asset or high-frequency loops.",
     features: [
       "Everything in Basic Pass plus:",
       "Tick-level market data depth profiles",
       "Unlimited saved strategy slots",
       "Custom multi-asset strategy portfolio backtesting",
       "API webhook integration hooks",
-      "Dedicated account engineer access"
+      "Dedicated account engineer access",
     ],
     buttonText: "Go Advanced Pro",
     premium: false,
     comingSoon: true,
-    accent: COLORS.BRAND_BLUE
-  }
+    accent: COLORS.GREEN_SUB_TEXT,
+  },
 ];
 
 export default function Pricing() {
   return (
     <Box
       sx={{
-        background: COLORS.BG_GRADIENT,
+        background: COLORS.MAIN_BG_COLOR,
         minHeight: "100vh",
         pt: { xs: 12, md: 18 },
         pb: { xs: 8, md: 12 },
@@ -91,10 +97,10 @@ export default function Pricing() {
           transform: "translateX(-50%)",
           width: "90vw",
           height: "50vh",
-          background: `radial-gradient(ellipse at top, rgba(0,200,150,0.05) 0%, transparent 60%)`,
+          background: `radial-gradient(circle, rgba(0,200,150,0.04) 0%, transparent 70%)`,
           pointerEvents: "none",
           zIndex: 0,
-          overflow: "hidden"
+          overflow: "hidden",
         }}
       />
 
@@ -104,11 +110,11 @@ export default function Pricing() {
           <Typography
             variant="overline"
             sx={{
-              color: COLORS.BRAND_GREEN,
+              color: COLORS.GREEN_SUB_TEXT,
               fontWeight: 700,
               letterSpacing: "0.15em",
               display: "block",
-              mb: 1
+              mb: 1,
             }}
           >
             Transparent Plans
@@ -117,26 +123,42 @@ export default function Pricing() {
             variant="h2"
             component="h1"
             sx={{
-              color: COLORS.MAIN_WHITE,
+              color: COLORS.MAIN_WHITE_TEXT,
               fontWeight: 800,
               letterSpacing: "-0.03em",
               fontSize: { xs: "2.2rem", md: "3.5rem" },
-              mb: 2
+              mb: 2,
             }}
           >
             Quant infrastructure.{" "}
-            <Box component="span" sx={{ background: `linear-gradient(90deg, ${COLORS.BRAND_GREEN} 0%, ${COLORS.BRAND_BLUE} 100%)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            <Box
+              component="span"
+              sx={{
+                background : COLORS.BLUE_GRADIENT,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
               Predictable pricing.
             </Box>
           </Typography>
-          <Typography variant="body1" sx={{ color: COLORS.SUB_TEXT, maxWidth: 540, mx: "auto", fontSize: "1.05rem" }}>
-            Pick the structural tier your execution model needs. No hidden commissions, no automated recurring surprises.
+          <Typography
+            variant="body1"
+            sx={{
+              color: COLORS.MAIN_SUB_TEXT,
+              maxWidth: 540,
+              mx: "auto",
+              fontSize: "1.05rem",
+            }}
+          >
+            Pick the structural tier your execution model needs. No hidden
+            commissions, no automated recurring surprises.
           </Typography>
         </Box>
 
         {/* Pricing Layout Container */}
-        <Box 
-          sx={{ 
+        <Box
+          sx={{
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
@@ -147,7 +169,7 @@ export default function Pricing() {
             gap: { xs: 5, md: 4 },
             mt: 2,
             px: { xs: 2, sm: 3, md: 0 },
-            pt: 3, 
+            pt: 3,
             pb: 3,
           }}
         >
@@ -166,18 +188,28 @@ export default function Pricing() {
                 flexDirection: "column",
                 p: { xs: 3.5, md: 4 },
                 borderRadius: "24px",
-                border: tier.premium ? `1.5px solid ${COLORS.BRAND_GREEN}` : `1px solid ${COLORS.CARD_BORDER}`,
-                background: COLORS.GLASS_BG,
+                border: tier.premium
+                  ? `1.5px solid ${COLORS.GREEN_SUB_TEXT}`
+                  : `1px solid rgba(241, 245, 249, 0.08)`,
+                background:
+                  "linear-gradient(135deg, rgba(6, 11, 25, 0.7) 0%, rgba(2, 4, 8, 0.95) 100%)",
                 backdropFilter: "blur(12px)",
                 position: "relative",
-                overflow: "visible", 
-                boxShadow: tier.premium ? `0 10px 40px rgba(0, 200, 150, 0.12)` : "0 20px 40px rgba(0,0,0,0.4)",
-                transition: "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
+                overflow: "visible",
+                boxShadow: tier.premium
+                  ? `0 10px 40px rgba(0, 200, 150, 0.12)`
+                  : "0 20px 40px rgba(0,0,0,0.4)",
+                transition:
+                  "transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out",
                 "&:hover": {
                   transform: "translateY(-4px)",
-                  boxShadow: tier.premium ? `0 12px 45px rgba(0, 200, 150, 0.18)` : `0 12px 40px rgba(59, 130, 246, 0.1)`,
-                  borderColor: tier.premium ? COLORS.BRAND_GREEN : "rgba(241, 245, 249, 0.2)"
-                }
+                  boxShadow: tier.premium
+                    ? `0 12px 45px rgba(0, 200, 150, 0.18)`
+                    : `0 12px 40px rgba(59, 130, 246, 0.1)`,
+                  borderColor: tier.premium
+                    ? COLORS.GREEN_SUB_TEXT
+                    : "rgba(241, 245, 249, 0.2)",
+                },
               }}
             >
               {/* Badge row — sits above the card top, never overlaps */}
@@ -203,14 +235,15 @@ export default function Pricing() {
                       icon={<Clock size={12} color="#060B19" />}
                       label="Coming Soon"
                       sx={{
-                        background: "linear-gradient(90deg, #F59E0B 0%, #D97706 100%)",
+                        background:
+                          "linear-gradient(90deg, #F59E0B 0%, #D97706 100%)",
                         color: "#060B19",
                         fontWeight: 800,
                         fontSize: "0.72rem",
                         px: 0.5,
                         border: "none",
                         pointerEvents: "auto",
-                        "& .MuiChip-icon": { color: "#060B19" }
+                        "& .MuiChip-icon": { color: "#060B19" },
                       }}
                     />
                   ) : (
@@ -223,13 +256,13 @@ export default function Pricing() {
                       icon={<Sparkles size={12} color="#020408" />}
                       label="Most Popular"
                       sx={{
-                        background: COLORS.BRAND_GREEN,
-                        color: "#020408",
+                        background: COLORS.GREEN_SUB_TEXT,
+                        color: COLORS.BUTTON_TEXT_COLOR,
                         fontWeight: 700,
                         fontSize: "0.72rem",
                         px: 0.5,
                         pointerEvents: "auto",
-                        "& .MuiChip-icon": { color: "#020408" }
+                        "& .MuiChip-icon": { color: "#020408" },
                       }}
                     />
                   )}
@@ -237,9 +270,9 @@ export default function Pricing() {
                     <Chip
                       label={tier.badge}
                       sx={{
-                        background: "rgba(59, 130, 246, 0.15)",
-                        border: `1px solid ${COLORS.BRAND_BLUE}`,
-                        color: COLORS.BRAND_BLUE,
+                        background: COLORS.GREEN_SUB_TEXT,
+                        border: `1px solid ${COLORS.BLUE_GRADIENT}`,
+                        color: COLORS.BUTTON_TEXT_COLOR,
                         fontWeight: 600,
                         fontSize: "0.72rem",
                         pointerEvents: "auto",
@@ -251,20 +284,40 @@ export default function Pricing() {
 
               {/* Card Title Content */}
               <Box sx={{ mb: 3, mt: 0.5 }}>
-                <Typography variant="h5" sx={{ color: COLORS.MAIN_WHITE, fontWeight: 700, mb: 1 }}>
+                <Typography
+                  variant="h5"
+                  sx={{ color: COLORS.MAIN_WHITE_TEXT, fontWeight: 700, mb: 1 }}
+                >
                   {tier.title}
                 </Typography>
-                <Typography variant="body2" sx={{ color: COLORS.SUB_TEXT, minHeight: { xs: "auto", sm: "48px" }, lineHeight: 1.5 }}>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: COLORS.MAIN_SUB_TEXT,
+                    minHeight: { xs: "auto", sm: "48px" },
+                    lineHeight: 1.5,
+                  }}
+                >
                   {tier.description}
                 </Typography>
               </Box>
 
               {/* Pricing Metric Row */}
               <Box sx={{ display: "flex", alignItems: "baseline", mb: 0.5 }}>
-                <Typography variant="h3" sx={{ color: COLORS.MAIN_WHITE, fontWeight: 800, letterSpacing: "-0.02em" }}>
+                <Typography
+                  variant="h3"
+                  sx={{
+                    color: COLORS.MAIN_WHITE_TEXT,
+                    fontWeight: 800,
+                    letterSpacing: "-0.02em",
+                  }}
+                >
                   {tier.price}
                 </Typography>
-                <Typography variant="body2" sx={{ color: COLORS.SUB_TEXT, ml: 1, fontWeight: 500 }}>
+                <Typography
+                  variant="body2"
+                  sx={{ color: COLORS.MAIN_SUB_TEXT, ml: 1, fontWeight: 500 }}
+                >
                   / {tier.period}
                 </Typography>
               </Box>
@@ -272,7 +325,10 @@ export default function Pricing() {
               {/* Sub-price distribution breakdown */}
               <Box sx={{ minHeight: "24px", mb: 3 }}>
                 {tier.subPrice && (
-                  <Typography variant="caption" sx={{ color: COLORS.BRAND_GREEN, fontWeight: 600 }}>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: COLORS.GREEN_SUB_TEXT, fontWeight: 600 }}
+                  >
                     {tier.subPrice}
                   </Typography>
                 )}
@@ -290,20 +346,28 @@ export default function Pricing() {
                   fontWeight: 700,
                   fontSize: "0.95rem",
                   mb: 4,
-                  background: tier.premium ? `linear-gradient(135deg, ${COLORS.BRAND_GREEN} 0%, ${COLORS.BRAND_BLUE} 100%)` : "transparent",
-                  color: tier.premium ? "#020408" : COLORS.MAIN_WHITE, 
-                  borderColor: tier.premium ? "transparent" : "rgba(241, 245, 249, 0.2)",
-                  boxShadow: tier.premium ? "0 4px 20px rgba(0, 200, 150, 0.2)" : "none",
+                  background: tier.premium
+                    ? `linear-gradient(135deg, ${COLORS.GREEN_SUB_TEXT} 0%, ${COLORS.BLUE_GRADIENT} 100%)`
+                    : "transparent",
+                  color: tier.premium ? "#020408" : COLORS.MAIN_WHITE_TEXT,
+                  borderColor: tier.premium
+                    ? "transparent"
+                    : "rgba(241, 245, 249, 0.2)",
+                  boxShadow: tier.premium
+                    ? "0 4px 20px rgba(0, 200, 150, 0.2)"
+                    : "none",
                   "&.Mui-disabled": {
                     background: "rgba(241, 245, 249, 0.03)",
                     borderColor: "rgba(241, 245, 249, 0.05)",
                     color: "rgba(148, 163, 184, 0.35)",
                   },
                   "&:hover": {
-                    background: tier.premium ? `linear-gradient(135deg, ${COLORS.BRAND_GREEN} 0%, ${COLORS.BRAND_BLUE} 100%)` : "rgba(241, 245, 249, 0.05)",
+                    background: tier.premium
+                      ? `linear-gradient(135deg, ${COLORS.GREEN_SUB_TEXT} 0%, ${COLORS.BLUE_GRADIENT} 100%)`
+                      : "rgba(241, 245, 249, 0.05)",
                     opacity: tier.premium ? 0.92 : 1,
-                    borderColor: COLORS.MAIN_WHITE
-                  }
+                    borderColor: COLORS.MAIN_WHITE_TEXT,
+                  },
                 }}
               >
                 {tier.comingSoon ? "Coming Soon" : tier.buttonText}
@@ -311,24 +375,41 @@ export default function Pricing() {
 
               {/* Capabilities List */}
               <Box sx={{ flexGrow: 1 }}>
-                <Typography variant="caption" sx={{ color: COLORS.MAIN_WHITE, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", display: "block", mb: 2 }}>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: COLORS.MAIN_WHITE_TEXT,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    display: "block",
+                    mb: 2,
+                  }}
+                >
                   Included Capabilities:
                 </Typography>
                 <List sx={{ p: 0, m: 0 }}>
                   {tier.features.map((feature, i) => (
-                    <ListItem key={i} sx={{ px: 0, py: 0.75, alignItems: "flex-start" }}>
+                    <ListItem
+                      key={i}
+                      sx={{ px: 0, py: 0.75, alignItems: "flex-start" }}
+                    >
                       <ListItemIcon sx={{ minWidth: "24px", mt: "2px" }}>
                         <Check size={14} color={tier.accent} strokeWidth={3} />
                       </ListItemIcon>
                       <ListItemText
                         primary={feature}
-                        disableTypography 
+                        disableTypography
                         sx={{
                           margin: 0,
-                          color: feature.includes("Everything in") ? COLORS.MAIN_WHITE : COLORS.SUB_TEXT,
+                          color: feature.includes("Everything in")
+                            ? COLORS.MAIN_WHITE_TEXT
+                            : COLORS.MAIN_SUB_TEXT,
                           fontSize: "0.85rem",
                           lineHeight: 1.4,
-                          fontWeight: feature.includes("Everything in") ? 600 : 400
+                          fontWeight: feature.includes("Everything in")
+                            ? 600
+                            : 400,
                         }}
                       />
                     </ListItem>

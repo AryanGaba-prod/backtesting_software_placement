@@ -8,23 +8,13 @@ import UserSession from "../models/UserSession.js";
 import AppError from "../utils/appError.js";
 import crypto from "crypto";
 import { sendOtpEmail } from "../utils/sendOtp.js";
+import { generateOtp, hashOtp, signAccessToken, signRefreshToken } from "../helper/authHelper.js";
+import { getClientIp, getUserAgent } from "../utils/getUserDetails.js";
 
 // Helper function to sign tokens cleanly
-const signAccessToken = (userId, role) => {
-  return jwt.sign({ id: userId, role }, process.env.JWT_ACCESS_SECRET, {
-    expiresIn: "15m",
-  });
-};
 
-const signRefreshToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: "1d",
-  });
-};
 
-const generateOtp = () => crypto.randomInt(100000, 999999).toString();
-const hashOtp = (otpString) =>
-  crypto.createHash("sha256").update(otpString).digest("hex");
+
 
 // 1. REGISTER USER
 // export const register = async (req, res, next) => {
@@ -158,11 +148,8 @@ export const verifyOtp = async (req, res, next) => {
   const { email, otp } = req.body;
 
   // Capture the incoming device fingerprint
-  const ipAddress =
-    req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress;
-  const userAgent = req.headers["user-agent"]
-    ? req.headers["user-agent"].substring(0, 255)
-    : "unknown";
+  const ipAddress = getClientIp(req);
+  const userAgent = getUserAgent(req);
 
   const session = await mongoose.startSession();
 
@@ -268,9 +255,8 @@ export const verifyOtp = async (req, res, next) => {
 // 3. LOGIN USER (With "Remember Me" Checkbox)
 export const login = async (req, res, next) => {
   const { email, password, rememberMe } = req.body;
-  const ipAddress =
-    req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress;
-  const userAgent = req.headers["user-agent"] || "unknown";
+  const ipAddress = getClientIp(req);
+  const userAgent = getUserAgent(req);
 
   const session = await mongoose.startSession();
 

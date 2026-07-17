@@ -2,44 +2,12 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import extractDataBetweenTime from "../utils/FetchCsvData.js";
+import { addMinutesToTime, formatDateForCSV, getWeekday } from "../helper/fetchDataHelper.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const BASE_PATH = path.join(__dirname, "../assets");
 
-// const BASE_PATH = "C:/Users/LENOVO/Desktop/BackTesting Data";
-
-// Helper to get weekday abbreviation from date string
-function getWeekday(dateStr) {
-  const dateObj = new Date(dateStr);
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  return days[dateObj.getDay()];
-}
-
-// Helper to add minutes to HH:MM string
-function addMinutesToTime(timeStr, minutesToAdd) {
-  const [hours, minutes] = timeStr.split(":").map(Number);
-  const date = new Date();
-  date.setHours(hours, minutes, 0, 0);
-  date.setMinutes(date.getMinutes() + minutesToAdd);
-  const newH = String(date.getHours()).padStart(2, "0");
-  const newM = String(date.getMinutes()).padStart(2, "0");
-  return `${newH}:${newM}`;
-}
-
-function formatDateForCSV(dateStr) {
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ];
-
-  const d = new Date(dateStr);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = months[d.getMonth()];
-  const year = d.getFullYear();
-
-  return `${day}-${month}-${year}`;
-}
 
 export const getStockData = async (req, res, next) => {
   try {

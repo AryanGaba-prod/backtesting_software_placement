@@ -1,15 +1,8 @@
 import React, { useState } from "react";
 import { Box, Container, Typography, Radio, RadioGroup, FormControlLabel, FormControl, FormLabel, TextField, Button, Divider } from "@mui/material";
+import { COLORS } from "../constant";
 
-const COLORS = {
-  BG_GRADIENT: "linear-gradient(180deg, #060B19 0%, #020408 100%)",
-  MAIN_WHITE: "#F1F5F9",
-  SUB_TEXT: "#94A3B8",
-  BRAND_GREEN: "#00C896",
-  BRAND_BLUE: "#3B82F6",
-  CARD_BORDER: "rgba(241, 245, 249, 0.08)",
-  INPUT_BG: "rgba(15, 23, 42, 0.6)"
-};
+
 
 export default function Contact() {
   const [msgType, setMsgType] = useState("feedback");
@@ -36,11 +29,11 @@ export default function Contact() {
   return (
     <Box
       sx={{
-        background: COLORS.BG_GRADIENT,
+        background: COLORS.MAIN_BG_COLOR,
         minHeight: "100vh",
         pt: { xs: 12, md: 18 },
         pb: { xs: 8, md: 12 },
-        color: COLORS.MAIN_WHITE,
+        color: COLORS.MAIN_WHITE_TEXT,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -72,7 +65,7 @@ export default function Contact() {
           <Typography
             variant="overline"
             sx={{
-              color: COLORS.BRAND_GREEN,
+              color: COLORS.GREEN_SUB_TEXT,
               fontWeight: 700,
               letterSpacing: "0.15em",
               display: "block",
@@ -98,7 +91,7 @@ export default function Contact() {
           <Typography 
             variant="body1" 
             sx={{ 
-              color: COLORS.SUB_TEXT, 
+              color: COLORS.MAIN_SUB_TEXT, 
               maxWidth: 550,
               mx: "auto",
               fontSize: "1.02rem",
@@ -128,11 +121,11 @@ export default function Contact() {
             <FormLabel 
               component="legend" 
               sx={{ 
-                color: COLORS.MAIN_WHITE, 
+                color: COLORS.MAIN_WHITE_TEXT, 
                 fontWeight: 600, 
                 mb: 2,
                 fontSize: "0.95rem",
-                "&.Mui-focused": { color: COLORS.MAIN_WHITE }
+                "&.Mui-focused": { color: COLORS.MAIN_WHITE_TEXT }
               }}
             >
               Ticket Classification
@@ -144,13 +137,13 @@ export default function Contact() {
               sx={{
                 gap: { xs: 1, sm: 3 },
                 "& .MuiFormControlLabel-label": {
-                  color: COLORS.SUB_TEXT,
+                  color: COLORS.MAIN_SUB_TEXT,
                   fontSize: "0.9rem"
                 },
                 "& .MuiRadio-root": {
                   color: "rgba(241, 245, 249, 0.2)",
                   "&.Mui-checked": {
-                    color: COLORS.BRAND_GREEN
+                    color: COLORS.GREEN_SUB_TEXT
                   }
                 }
               }}
@@ -167,13 +160,13 @@ export default function Contact() {
           {/* Textarea Pipeline Field */}
           <Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600, color: COLORS.MAIN_WHITE }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: COLORS.MAIN_WHITE_TEXT }}>
                 Log Parameters or Message Body
               </Typography>
               <Typography 
                 variant="caption" 
                 sx={{ 
-                  color: wordsLeft < 50 ? "#EF4444" : COLORS.SUB_TEXT,
+                  color: wordsLeft < 50 ? "#EF4444" : COLORS.MAIN_SUB_TEXT,
                   fontWeight: wordsLeft < 50 ? 700 : 400
                 }}
               >
@@ -192,7 +185,7 @@ export default function Contact() {
               sx={{
                 "& .MuiOutlinedInput-root": {
                   backgroundColor: COLORS.INPUT_BG,
-                  color: COLORS.MAIN_WHITE,
+                  color: COLORS.MAIN_WHITE_TEXT,
                   borderRadius: "12px",
                   "& fieldset": {
                     borderColor: COLORS.CARD_BORDER,
@@ -201,7 +194,7 @@ export default function Contact() {
                     borderColor: "rgba(241, 245, 249, 0.2)",
                   },
                   "&.Mui-focused fieldset": {
-                    borderColor: COLORS.BRAND_BLUE,
+                    borderColor: COLORS.BLUE_GRADIENT,
                     borderWidth: "1px"
                   },
                 },
@@ -221,7 +214,7 @@ export default function Contact() {
               textTransform: "none",
               fontSize: "1rem",
               letterSpacing: "0.02em",
-              background: `linear-gradient(90deg, ${COLORS.BRAND_GREEN} 0%, ${COLORS.BRAND_BLUE} 100%)`,
+              background: `linear-gradient(90deg, ${COLORS.GREEN_SUB_TEXT} 0%, ${COLORS.BLUE_GRADIENT} 100%)`,
               boxShadow: "none",
               transition: "transform 0.2s, opacity 0.2s",
               "&:hover": {

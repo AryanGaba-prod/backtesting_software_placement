@@ -1,77 +1,77 @@
-import React from "react";
-import { Box, TextField, Button } from "@mui/material";
+import React, { useState } from "react";
+import { Box, IconButton, InputAdornment } from "@mui/material";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react"; // 💡 Import modern Lucide icons
+import { loginSchema } from "../../../../../shared/src/validators/authValidator";
 import { PrimaryTextField } from "../../../components/ui/Input";
 import { PrimaryButton } from "../../../components/ui/Button";
 
-// Standard production sx configuration object for clean dark text fields
-const fieldStyles = {
-  mb: 2.5,
-  "& .MuiOutlinedInput-root": {
-    color: "#F1F5F9",
-    backgroundColor: "rgba(2, 4, 8, 0.5)",
-    "& fieldset": { borderColor: "rgba(241, 245, 249, 0.12)" },
-    "&:hover fieldset": { borderColor: "rgba(0, 200, 150, 0.4)" },
-    "&.Mui-focused fieldset": { borderColor: "#00C896" },
-  },
-  "& .MuiInputLabel-root": {
-    color: "#94A3B8",
-    "&.Mui-focused": { color: "#00C896" },
-  },
-};
+export default function LoginForm({ onSubmit, loading }) {
+  const [showPassword, setShowPassword] = useState(false);
 
-export default function LoginForm() {
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Connect production handling logic here
-  };
+  const handleClickShowPassword = () => setShowPassword((prev) => !prev);
+  const handleMouseDownPassword = (event) => event.preventDefault();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
   return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
+    <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
       <PrimaryTextField
         label="Email Address"
         type="email"
         required
-        value={""}
-        // onChange={(e) => setEmail(e.target.value)}
-        // disabled={loading}
+        disabled={loading}
+        {...register("email")}
+        error={!!errors.email}
+        helperText={errors.email?.message}
       />
 
       <PrimaryTextField
         label="Password"
-        type="password"
+        type={showPassword ? "text" : "password"}
         required
-        value={""}
-        // onChange={(e) => setEmail(e.target.value)}
-        // disabled={loading}
+        disabled={loading}
+        {...register("password")}
+        error={!!errors.password}
+        helperText={errors.password?.message}
+        slotProps={{
+          input: {
+            endAdornment: (
+              <InputAdornment position="end" sx={{ mr: 1 }}>
+                <IconButton
+                  aria-label="toggle password visibility"
+                  onClick={handleClickShowPassword}
+                  onMouseDown={handleMouseDownPassword}
+                  edge="end"
+                  sx={{ 
+                    color: "rgba(241, 245, 249, 0.4)", 
+                    "&:hover": { color: "#00C896" } 
+                  }}
+                >
+                  {/* 💡 Sized perfectly for typical input layouts using size={20} */}
+                  {!showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </IconButton>
+              </InputAdornment>
+            ),
+          },
+        }}
       />
 
-      {/* <Button
-        type="submit"
-        fullWidth
-        variant="contained"
-        sx={{
-          py: 1.4,
-          mt: 1,
-          fontWeight: 600,
-          textTransform: "none",
-          borderRadius: "10px",
-          background: "linear-gradient(135deg, #00C896 0%, #3B82F6 100%)",
-          color: "#020408",
-          "&:hover": { opacity: 0.95 },
-        }}
+      <PrimaryButton 
+        type="submit" 
+        fullWidth 
+        disabled={loading} 
+        sx={{ mt: "1rem", fontWeight: "700" }}
       >
-        Sign In
-      </Button> */}
-
-      <PrimaryButton
-        type="submit"
-        fullWidth
-        sx={{
-          mt : '1rem',
-          fontWeight : '700'
-        }}
-      >
-        Sign In
+        {loading ? "Signing In..." : "Sign In"}
       </PrimaryButton>
     </Box>
   );

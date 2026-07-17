@@ -8,7 +8,8 @@ export const validate = (schema) => (req, res, next) => {
     const bodyToValidate = req.body || {};
 
     // Parse and validate the body against the Zod schema
-    schema.parse(bodyToValidate);
+    // schema.parse(bodyToValidate);
+    req.body = schema.parse(bodyToValidate);
     
     next();
   } catch (error) {

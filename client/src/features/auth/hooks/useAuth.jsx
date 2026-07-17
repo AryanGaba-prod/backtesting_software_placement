@@ -2,13 +2,13 @@ import { useState } from "react";
 import { AuthService } from "../services/AuthService";
 
 export function useAuth() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [step, setStep] = useState("LOGIN"); // "LOGIN" | "REGISTER" | "OTP"
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const toggleAuthMode = () => {
-    setIsLogin((prev) => !prev);
     setError(null);
+    setStep((prev) => (prev === "LOGIN" ? "REGISTER" : "LOGIN"));
   };
 
   const handleLoginSubmit = async (email, password) => {
@@ -17,7 +17,7 @@ export function useAuth() {
     try {
       const data = await AuthService.login(email, password);
       console.log("Logged in successfully:", data);
-      // Save your token here, redirect to dashboard, etc.
+      // Process JWT token / redirect to main platform route here
     } catch (err) {
       setError(err.message || "Invalid credentials");
     } finally {
@@ -30,8 +30,8 @@ export function useAuth() {
     setError(null);
     try {
       await AuthService.register(name, email, password);
-      console.log("Registered successfully");
-      setIsLogin(true); // Automatically slide user back to login view
+      console.log("Registration successful, redirecting to verification stage");
+      setStep("OTP"); // Safely shift into OTP view stage
     } catch (err) {
       setError(err.message || "Registration failed");
     } finally {
@@ -39,12 +39,29 @@ export function useAuth() {
     }
   };
 
+  const handleOtpSubmit = async (otpCode) => {
+    setLoading(true);
+    setError(null);
+    try {
+      // Add your service endpoint matching logic here:
+      // await AuthService.verifyOtp(otpCode);
+      console.log("OTP Verified! Bootstrapping layout workspace...");
+      setStep("LOGIN"); // or auto-login matching requirements
+    } catch (err) {
+      setError(err.message || "Invalid verification code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
-    isLogin,
+    step,
+    setStep,
     loading,
     error,
     toggleAuthMode,
     handleLoginSubmit,
     handleRegisterSubmit,
+    handleOtpSubmit,
   };
 }

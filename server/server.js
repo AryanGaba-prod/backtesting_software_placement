@@ -6,7 +6,6 @@ import dotenv from "dotenv";
 import errorHandler from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
 import cookieParser from "cookie-parser";
-import { initializeTables } from "./database/dbConnection.js";
 import mongoose from "mongoose";
 import fetchDataRoutes from "./routes/fetchDataRoute.js";
 
@@ -29,8 +28,8 @@ database.once("connected", () => {
 });
 
 // --- Routes ---
-app.use("/api/auth", authRoutes);
-app.use("/api/fetch-data", fetchDataRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/fetch-data", fetchDataRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

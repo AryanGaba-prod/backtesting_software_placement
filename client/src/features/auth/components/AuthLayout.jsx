@@ -39,9 +39,10 @@ export default function AuthLayout({ children }) {
             p: { xs: 4, md: 5 },
             borderRadius: "20px",
             border: "1px solid rgba(241, 245, 249, 0.08)",
-            background: COLORS.MAIN_BG_COLOR,
+            background: COLORS.CONTAINER_BOX_BG_COLOR,
             boxShadow: "0 24px 60px rgba(0, 0, 0, 0.8)",
             backdropFilter: "blur(12px)",
+            mb: 2
           }}
         >
           {children}

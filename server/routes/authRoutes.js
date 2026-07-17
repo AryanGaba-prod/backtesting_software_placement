@@ -8,11 +8,16 @@ import {
   logout 
 } from '../controllers/authController.js';
 import { validate } from '../middlewares/validateRequest.js';
+// import { 
+//   registerSchema, 
+//   loginSchema, 
+//   verifyOtpSchema 
+// } from '../validators/authValidator.js';
 import { 
   registerSchema, 
   loginSchema, 
   verifyOtpSchema 
-} from '../validators/authValidator.js';
+} from '../../shared/src/validators/authValidator.js';
 
 const router = express.Router();
 

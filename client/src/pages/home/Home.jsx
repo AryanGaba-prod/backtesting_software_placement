@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import PublicLayout from "../../components/layout/Layout";
 import { COLORS } from "../../constant";
-import { SecondaryButton } from "../../components/ui/Button";
+import { PrimaryButton, SecondaryButton } from "../../components/ui/Button";
 import { useEffect } from "react";
 
 // ─── Mini sparkline SVG ────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ function StatCard({ label, value, sub, points, color }) {
         // UPDATED: Shifted from white to our tech wireframe blue border accent
         border: "1px solid rgba(59, 130, 246, 0.12)",
         // UPDATED: Darkened slightly to sit perfectly on top of pitch black
-        background: "rgba(6, 11, 25, 0.4)",
+        background: COLORS.CONTAINER_BOX_BG_COLOR,
         backdropFilter: "blur(8px)",
         display: "flex",
         flexDirection: "column",
@@ -116,7 +116,7 @@ function FeatureCard({ icon, title, description }) {
         // UPDATED: Standardized to our blue tech wireframe border accent
         border: "1px solid rgba(59, 130, 246, 0.12)",
         // UPDATED: Shifted background from slate gray (17,24,39) to our theme's onyx background tint
-        background: "rgba(6, 11, 25, 0.6)",
+        background: COLORS.CONTAINER_BOX_BG_COLOR,
         backdropFilter: "blur(8px)",
         transition: "border-color 0.25s, transform 0.25s",
         "&:hover": {
@@ -351,7 +351,7 @@ export default function HomePage() {
     <Box
       sx={{
         background: COLORS.MAIN_BG_COLOR,
-        color: "#F1F5F9",
+        // color: "#F1F5F9",
         minHeight: "100vh",
         backgroundAttachment: "fixed",
       }}
@@ -360,10 +360,10 @@ export default function HomePage() {
       <Box
         sx={{
           position: "relative",
-          pt: { xs: 16, md: 22 },
+          pt: { xs: 16, md: 20 },
           pb: { xs: 10, md: 5 },
           overflow: "hidden",
-          background: "transparent", // Ensures master background shows through
+          // background: "transparent", // Ensures master background shows through
         }}
       >
         <Container maxWidth="lg" sx={{ position: "relative", zIndex: 1 }}>
@@ -417,7 +417,8 @@ export default function HomePage() {
                 flexWrap: "wrap",
               }}
             >
-              <Button
+
+              <PrimaryButton
                 variant="contained"
                 size="large"
                 endIcon={<ArrowRight size={18} />}
@@ -425,22 +426,10 @@ export default function HomePage() {
                 sx={{
                   px: 4,
                   py: 1.4,
-                  fontSize: "0.95rem",
-                  fontWeight: 600,
-                  textTransform: "none",
-                  borderRadius: "10px",
-                  background:
-                    "linear-gradient(135deg, #00C896 0%, #3B82F6 100%)",
-                  color: "#020408",
-                  boxShadow: "0 4px 25px rgba(0,200,150,0.25)",
-                  "&:hover": {
-                    boxShadow: "0 6px 30px rgba(0,200,150,0.4)",
-                    opacity: 0.95,
-                  },
                 }}
               >
                 Start backtesting free
-              </Button>
+              </PrimaryButton>
               <SecondaryButton onClick={() => navigate("/login")}>
                 View live demo
               </SecondaryButton>
@@ -598,7 +587,7 @@ export default function HomePage() {
               p: { xs: 5, md: 8 },
               borderRadius: "24px",
               border: "1px solid rgba(255, 255, 255, 0.1)",
-              background: "transparent",
+              background: COLORS.CONTAINER_BOX_BG_COLOR,
               position: "relative",
               overflow: "hidden",
             }}

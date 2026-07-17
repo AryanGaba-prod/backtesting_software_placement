@@ -34,11 +34,27 @@ const StyledTextField = styled(TextField)(({ theme }) => ({
         boxShadow: COLORS.TEXT_FIELD_SHADOW, // Subtle dark ambient glow
       },
     },
+    // 💡 FIX: Maintain beautiful consistent styling when component is disabled
+    "&.Mui-disabled": {
+      backgroundColor: "rgba(2, 4, 8, 0.5)", // Maintain exact matching background base color
+      opacity: 0.6, // Smoothly dims the entire container to visually indicate locked state
+      "& fieldset": {
+        borderColor: "rgba(241, 245, 249, 0.08) !important", // Subtle locked border line
+      },
+    },
     // Autocomplete background overwrite (fixes browser default yellowing)
     "& input:-webkit-autofill": {
       WebkitBoxShadow: "0 0 0 100px #060B19 inset !important",
       WebkitTextFillColor: "#F1F5F9 !important",
       borderRadius: "inherit",
+    },
+  },
+
+  // 💡 FIX: Keep text readable and prevent vanishing/blacking out on disabled state
+  "& .MuiOutlinedInput-input": {
+    "&.Mui-disabled": {
+      color: "#F1F5F9 !important", // Override browser gray out
+      WebkitTextFillColor: "#F1F5F9 !important", // Force Webkit rendering engines to show text
     },
   },
 
@@ -48,6 +64,10 @@ const StyledTextField = styled(TextField)(({ theme }) => ({
     fontSize: "0.95rem",
     "&.Mui-focused": {
       color: "#00C896", // Label text switches to brand green when active
+    },
+    // 💡 FIX: Keep the labels looking crisp and visible when disabled
+    "&.Mui-disabled": {
+      color: "rgba(148, 163, 184, 0.6)",
     },
   },
 }));
@@ -64,4 +84,4 @@ export const PrimaryTextField = React.forwardRef((props, ref) => {
   );
 });
 
-// PrimaryTextField.displayName = "PrimaryTextField";
+PrimaryTextField.displayName = "PrimaryTextField";

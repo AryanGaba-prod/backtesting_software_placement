@@ -4,6 +4,7 @@ import { useAuth } from "./hooks/useAuth";
 import AuthLayout from "./components/AuthLayout";
 import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
+import { COLORS } from "../../constant";
 
 export default function AuthPage() {
   const {
@@ -20,11 +21,11 @@ export default function AuthPage() {
       <Box sx={{ mb: 3, textAlign: "center" }}>
         <Typography
           variant="h4"
-          sx={{ fontWeight: 800, color: "#F8FAFC", mb: 1 }}
+          sx={{ fontWeight: 800, color: COLORS.MAIN_WHITE_TEXT, mb: 1 }}
         >
           {isLogin ? "Welcome back" : "Create your quant account"}
         </Typography>
-        <Typography variant="body2" sx={{ color: "#94A3B8" }}>
+        <Typography variant="body2" sx={{ color: COLORS.MAIN_SUB_TEXT }}>
           {isLogin
             ? "Enter your credentials to access the platform"
             : "Get 30 days of full backtesting access free"}
@@ -69,7 +70,7 @@ export default function AuthPage() {
             component="button"
             onClick={toggleAuthMode}
             sx={{
-              color: "#00C896",
+              color: COLORS.MAIN_SUB_TEXT,
               fontWeight: 600,
               textDecoration: "none",
               cursor: "pointer",

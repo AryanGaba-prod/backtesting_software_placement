@@ -43,6 +43,8 @@ const globalLimiter = rateLimit({
   message: { status: "fail", message: "Too many requests. Please try again later." },
 });
 
+app.get("/health", (req, res) => res.status(200).json({ status: "ok" }));
+
 app.use(globalLimiter); // applied before your routes, catches everything
 
 // --- Routes ---

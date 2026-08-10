@@ -7,14 +7,16 @@ const APP_NAME = process.env.APP_NAME || "QuantBack";
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || "465"),
-  secure: true, // true for 465, false for other ports
+  port: parseInt(process.env.SMTP_PORT || "587"),
+  secure: false, // true for 465, false for other ports
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS, // Your App Password
   },
+  connectionTimeout: 15000,
+  greetingTimeout: 15000,
+  socketTimeout: 20000,
 });
-
 
 function baseTemplate({ accentColor, heading, bodyHtml }) {
   return `
@@ -66,7 +68,7 @@ export const sendSignupOtpEmail = async (toEmail, username, otpCode) => {
   `;
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.SMTP_USER}>`,
+    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
     to: toEmail,
     subject: `Verify your ${APP_NAME} account — your code inside`,
     html: baseTemplate({
@@ -91,7 +93,7 @@ export const sendEmailChangeOtpEmail = async (toEmail, username, otpCode) => {
   `;
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.SMTP_USER}>`,
+    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
     to: toEmail,
     subject: `Confirm your new email address for ${APP_NAME}`,
     html: baseTemplate({
@@ -105,7 +107,11 @@ export const sendEmailChangeOtpEmail = async (toEmail, username, otpCode) => {
 // -----------------------------------------------------------------------
 // 3. Forgot password (OTP-based reset)
 // -----------------------------------------------------------------------
-export const sendForgotPasswordOtpEmail = async (toEmail, username, otpCode) => {
+export const sendForgotPasswordOtpEmail = async (
+  toEmail,
+  username,
+  otpCode,
+) => {
   const bodyHtml = `
     <p style="color: #555; font-size: 15px; line-height: 1.6;">
       Hi ${username || "there"}, we received a request to reset your ${APP_NAME} password.
@@ -116,7 +122,7 @@ export const sendForgotPasswordOtpEmail = async (toEmail, username, otpCode) => 
   `;
 
   return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.SMTP_USER}>`,
+    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
     to: toEmail,
     subject: `Reset your ${APP_NAME} password`,
     html: baseTemplate({

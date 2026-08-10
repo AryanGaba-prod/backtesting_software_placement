@@ -1,22 +1,47 @@
 // utils/emailService.js
-import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 dotenv.config();
 
 const APP_NAME = process.env.APP_NAME || "QuantBack";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: parseInt(process.env.SMTP_PORT || "587"),
-  secure: false, // true for 465, false for other ports
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS, // Your App Password
-  },
-  connectionTimeout: 15000,
-  greetingTimeout: 15000,
-  socketTimeout: 20000,
-});
+// Crucial: Brevo HTTP API requires your master API Key, 
+// but it ALSO accepts your SMTP password (the xsmtpsib-... key) in the header!
+// We reuse your existing SMTP_PASS env variable directly here.
+const BREVO_API_KEY = process.env.SMTP_PASS; 
+const MAIL_FROM = process.env.MAIL_FROM;
+
+// A generic helper function to handle the HTTP request to Brevo
+async function sendViaBrevoAPI({ toEmail, subject, htmlContent }) {
+  const url = "https://api.brevo.com/v3/smtp/email";
+  
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "accept": "application/json",
+        "api-key": BREVO_API_KEY,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: APP_NAME, email: MAIL_FROM },
+        to: [{ email: toEmail }],
+        subject: subject,
+        htmlContent: htmlContent,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || `Brevo API error: ${response.status}`);
+    }
+
+    return data; // Returns something like { messageId: "<...>" }
+  } catch (error) {
+    console.error("Failed to send email via Brevo API:", error.message);
+    throw error;
+  }
+}
 
 function baseTemplate({ accentColor, heading, bodyHtml }) {
   return `
@@ -67,11 +92,10 @@ export const sendSignupOtpEmail = async (toEmail, username, otpCode) => {
     <p style="color: #777; font-size: 13px;">This code expires in 10 minutes.</p>
   `;
 
-  return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
-    to: toEmail,
+  return sendViaBrevoAPI({
+    toEmail,
     subject: `Verify your ${APP_NAME} account — your code inside`,
-    html: baseTemplate({
+    htmlContent: baseTemplate({
       accentColor: "#2563eb",
       heading: `Welcome to ${APP_NAME}, ${username || "there"}!`,
       bodyHtml,
@@ -92,11 +116,10 @@ export const sendEmailChangeOtpEmail = async (toEmail, username, otpCode) => {
     <p style="color: #777; font-size: 13px;">This code expires in 10 minutes. Your account email will not change until it's entered.</p>
   `;
 
-  return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
-    to: toEmail,
+  return sendViaBrevoAPI({
+    toEmail,
     subject: `Confirm your new email address for ${APP_NAME}`,
-    html: baseTemplate({
+    htmlContent: baseTemplate({
       accentColor: "#7c3aed",
       heading: "Confirm your new email address",
       bodyHtml,
@@ -107,11 +130,7 @@ export const sendEmailChangeOtpEmail = async (toEmail, username, otpCode) => {
 // -----------------------------------------------------------------------
 // 3. Forgot password (OTP-based reset)
 // -----------------------------------------------------------------------
-export const sendForgotPasswordOtpEmail = async (
-  toEmail,
-  username,
-  otpCode,
-) => {
+export const sendForgotPasswordOtpEmail = async (toEmail, username, otpCode) => {
   const bodyHtml = `
     <p style="color: #555; font-size: 15px; line-height: 1.6;">
       Hi ${username || "there"}, we received a request to reset your ${APP_NAME} password.
@@ -121,11 +140,10 @@ export const sendForgotPasswordOtpEmail = async (
     <p style="color: #777; font-size: 13px;">This code expires in 10 minutes.</p>
   `;
 
-  return transporter.sendMail({
-    from: `"${APP_NAME}" <${process.env.MAIL_FROM}>`,
-    to: toEmail,
+  return sendViaBrevoAPI({
+    toEmail,
     subject: `Reset your ${APP_NAME} password`,
-    html: baseTemplate({
+    htmlContent: baseTemplate({
       accentColor: "#dc2626",
       heading: "Reset your password",
       bodyHtml,

@@ -11,13 +11,27 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
+  Menu as MuiMenu,
+  MenuItem,
+  Divider,
   useScrollTrigger,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { Menu, X, TrendingUp } from "lucide-react";
-import { COLORS } from "../../constant";
+import {
+  Menu,
+  X,
+  TrendingUp,
+  User,
+  Mail,
+  Lock,
+  Info,
+  LogOut,
+} from "lucide-react";
+import { COLORS } from "../../constants/colors";
 import { PrimaryButton } from "../ui/Button";
+import { useAuthStore } from "../../store/authStore";
+import { AuthService } from "../../features/auth/services/AuthService"; // adjust path
 
 const NAV_LINKS = [
   { label: "Features", href: "#features" },
@@ -35,9 +49,15 @@ export default function Header() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const setAccessToken = useAuthStore((state) => state.setAccessToken);
+  const clearAuth = useAuthStore((state) => state.clearAuth);
+
+  const [profileAnchorEl, setProfileAnchorEl] = useState(null);
+  const profileMenuOpen = Boolean(profileAnchorEl);
+
   const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 20 });
 
-  // Hide on scroll down, show on scroll up
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -48,6 +68,18 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [lastY]);
 
+  // checking whether the access token exists or not
+  useEffect(() => {
+    if (!accessToken) {
+      AuthService.refresh()
+        .then((res) => {
+          const token = res?.data?.accessToken || res?.accessToken;
+          if (token) setAccessToken(token);
+        })
+        .catch(() => {});
+    }
+  }, []);
+
   const handleAnchor = (href) => {
     setDrawerOpen(false);
 
@@ -55,13 +87,31 @@ export default function Header() {
       navigate(href);
     } else if (href.startsWith("#")) {
       if (location.pathname === "/") {
-        // Already on Home page -> Smooth scroll directly there
         const el = document.querySelector(href);
         if (el) el.scrollIntoView({ behavior: "smooth" });
       } else {
-        // On another page -> Navigate home with the hash appended
         navigate(`/${href}`);
       }
+    }
+  };
+
+  const handleProfileClick = (e) => setProfileAnchorEl(e.currentTarget);
+  const handleProfileMenuClose = () => setProfileAnchorEl(null);
+
+  const handleProfileNav = (path) => {
+    handleProfileMenuClose();
+    navigate(path);
+  };
+
+  const handleLogout = async () => {
+    handleProfileMenuClose();
+    try {
+      await AuthService.logout();
+    } catch (err) {
+      console.error("Logout request failed:", err);
+    } finally {
+      clearAuth();
+      navigate("/login", { replace: true });
     }
   };
 
@@ -85,14 +135,13 @@ export default function Header() {
         <Container maxWidth="xl">
           <Box
             sx={{
-              display: "flex",
+              display: "grid",
+              gridTemplateColumns: "1fr auto 1fr",
               alignItems: "center",
-              justifyContent: "space-between",
               py: scrolled ? 1.2 : 2,
               transition: "padding 0.3s ease",
             }}
           >
-            {/* ── Logo ── */}
             <Box
               component={Link}
               to="/"
@@ -101,6 +150,7 @@ export default function Header() {
                 alignItems: "center",
                 gap: 1.2,
                 textDecoration: "none",
+                justifySelf: "start",
               }}
             >
               <Box
@@ -138,9 +188,15 @@ export default function Header() {
               )}
             </Box>
 
-            {/* ── Desktop Nav ── */}
-            {!isMobile && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            {!isMobile ? (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  justifySelf: "center",
+                }}
+              >
                 {NAV_LINKS.map((link) => {
                   const isInternalPage = link.href.startsWith("/");
 
@@ -150,10 +206,6 @@ export default function Header() {
                         key={link.label}
                         component={NavLink}
                         to={link.href}
-                        style={({ isActive }) => ({
-                          color: isActive ? "#00C896" : COLORS.LINK_TEXT_COLOR,
-                          fontWeight: isActive ? 700 : 500,
-                        })}
                         sx={{
                           textTransform: "none",
                           fontSize: "0.875rem",
@@ -161,8 +213,14 @@ export default function Header() {
                           py: 1,
                           borderRadius: "6px",
                           transition: "all 0.2s ease",
+                          color: COLORS.LINK_TEXT_COLOR,
+                          fontWeight: 500,
+                          "&.active": {
+                            color: COLORS.GREEN_SUB_TEXT,
+                            fontWeight: 700,
+                          },
                           "&:hover": {
-                            color: "#F8FAFC",
+                            color: COLORS.GREEN_SUB_TEXT,
                             background: "rgba(255,255,255,0.03)",
                           },
                         }}
@@ -186,7 +244,7 @@ export default function Header() {
                         borderRadius: "6px",
                         transition: "all 0.2s ease",
                         "&:hover": {
-                          color: "#F8FAFC",
+                          color: COLORS.GREEN_SUB_TEXT,
                           background: "rgba(255,255,255,0.03)",
                         },
                       }}
@@ -196,28 +254,88 @@ export default function Header() {
                   );
                 })}
               </Box>
+            ) : (
+              <Box />
             )}
 
-            {/* ── CTA buttons ── */}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-              {!isMobile && (
-                <Button
-                  onClick={() => navigate("/login")}
-                  sx={{
-                    color: COLORS.LINK_TEXT_COLOR,
-                    fontWeight: 600,
-                    textTransform: "none",
-                    fontSize: "0.875rem",
-                    transition: "color 0.2s ease",
-                    "&:hover": { color: "#F8FAFC" },
-                  }}
-                >
-                  Log in
-                </Button>
+
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                justifySelf: "end",
+              }}
+            >
+              {accessToken ? (
+                <>
+                  <IconButton
+                    onClick={handleProfileClick}
+                    size="small"
+                    sx={{
+                      color: COLORS.LINK_TEXT_COLOR,
+                      background: "rgba(255,255,255,0.03)",
+                      border: "1px solid rgba(255,255,255,0.08)",
+                      p: 1,
+                      "&:hover": {
+                        background: "rgba(0,200,150,0.08)",
+                        color: "#00C896",
+                      },
+                    }}
+                  >
+                    <User size={19} />
+                  </IconButton>
+
+                  <MuiMenu
+                    anchorEl={profileAnchorEl}
+                    open={profileMenuOpen}
+                    onClose={handleProfileMenuClose}
+                    anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                    transformOrigin={{ vertical: "top", horizontal: "right" }}
+                    slotProps={{
+                      paper: {
+                        sx: {
+                          mt: 1,
+                          minWidth: 200,
+                          bgcolor: COLORS.HEADER_FOOTER_BG_COLOR,
+                          border: "1px solid rgba(255,255,255,0.08)",
+                          "& .MuiMenuItem-root": {
+                            color: `${COLORS.MAIN_WHITE_TEXT || "#ffffff"} !important`,
+                          },
+                          "& .logout-item, & .logout-item svg": {
+                            color: "#EF4444 !important",
+                          },
+                        },
+                      },
+                    }}
+                  >
+                    <MenuItem onClick={() => handleProfileNav("/profile")}>
+                      <Info size={16} style={{ marginRight: 10 }} />
+                      Your Profile
+                    </MenuItem>
+                    <MenuItem onClick={() => handleProfileNav("/change-email")}>
+                      <Mail size={16} style={{ marginRight: 10 }} />
+                      Change email
+                    </MenuItem>
+                    <MenuItem
+                      onClick={() => handleProfileNav("/change-password")}
+                    >
+                      <Lock size={16} style={{ marginRight: 10 }} />
+                      Change password
+                    </MenuItem>
+                    <Divider sx={{ borderColor: "rgba(255,255,255,0.08)" }} />
+                    <MenuItem className="logout-item" onClick={handleLogout}>
+                      <LogOut size={16} style={{ marginRight: 10 }} />
+                      Logout
+                    </MenuItem>
+                  </MuiMenu>
+                </>
+              ) : (
+                <PrimaryButton onClick={() => navigate("/login")} sx={{ whiteSpace: "nowrap" }}>
+                  Start free
+                </PrimaryButton>
               )}
-              <PrimaryButton onClick={() => navigate("/signup")}>
-                Start free
-              </PrimaryButton>
+
               {isMobile && (
                 <IconButton
                   onClick={() => setDrawerOpen(true)}
@@ -237,7 +355,6 @@ export default function Header() {
         </Container>
       </AppBar>
 
-      {/* ── Mobile Drawer ── */}
       <Drawer
         anchor="right"
         open={drawerOpen}
@@ -250,6 +367,15 @@ export default function Header() {
             borderLeft: "1px solid rgba(59, 130, 246, 0.12) !important",
             pt: 3,
             px: 2,
+            "& .MuiListItemText-primary": {
+              color: `${COLORS.MAIN_WHITE_TEXT || "#ffffff"} !important`,
+            },
+            "& .logout-item .MuiListItemText-primary": {
+              color: "#EF4444 !important",
+            },
+            "& .logout-item svg": {
+              color: "#EF4444 !important",
+            },
           },
         }}
       >
@@ -261,7 +387,7 @@ export default function Header() {
               background: COLORS.HEADER_FOOTER_BG_COLOR,
               p: 1,
               "&:hover": {
-                color: "#00C896",
+                color: COLORS.GREEN_SUB_TEXT,
                 background: "rgba(0, 200, 150, 0.08)",
               },
             }}
@@ -273,7 +399,6 @@ export default function Header() {
         <List disablePadding>
           {NAV_LINKS.map((link) => {
             const isInternalPage = link.href.startsWith("/");
-
             return (
               <ListItem key={link.label} disablePadding sx={{ mb: 0.5 }}>
                 <ListItemButton
@@ -319,30 +444,76 @@ export default function Header() {
             }}
           />
 
-          <ListItem disablePadding>
-            <ListItemButton
-              onClick={() => {
-                setDrawerOpen(false);
-                navigate("/login");
-              }}
-              sx={{
-                color: COLORS.LINK_TEXT_COLOR,
-                borderRadius: "8px",
-                "&:hover": {
-                  background: "rgba(0, 200, 150, 0.06)",
-                },
-              }}
-            >
-              <ListItemText
-                primary="Log in"
-                primaryTypographyProps={{
-                  fontSize: "1rem",
-                  fontWeight: 600,
-                  color: "#FFFFFF",
-                }}
-              />
-            </ListItemButton>
-          </ListItem>
+          {accessToken && (
+            <>
+              <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    navigate("/profile");
+                  }}
+                >
+                  <Info
+                    size={16}
+                    style={{
+                      marginRight: 10,
+                      color: COLORS.MAIN_WHITE_TEXT || "#ffffff",
+                    }}
+                  />
+                  <ListItemText primary="Your information" />
+                </ListItemButton>
+              </ListItem>
+
+              <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    navigate("/profile/change-email");
+                  }}
+                >
+                  <Mail
+                    size={16}
+                    style={{
+                      marginRight: 10,
+                      color: COLORS.MAIN_WHITE_TEXT || "#ffffff",
+                    }}
+                  />
+                  <ListItemText primary="Change email" />
+                </ListItemButton>
+              </ListItem>
+
+              <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    navigate("/profile/change-password");
+                  }}
+                >
+                  <Lock
+                    size={16}
+                    style={{
+                      marginRight: 10,
+                      color: COLORS.MAIN_WHITE_TEXT || "#ffffff",
+                    }}
+                  />
+                  <ListItemText primary="Change password" />
+                </ListItemButton>
+              </ListItem>
+
+              <ListItem disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  className="logout-item"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    handleLogout();
+                  }}
+                >
+                  <LogOut size={16} style={{ marginRight: 10 }} />
+                  <ListItemText primary="Logout" />
+                </ListItemButton>
+              </ListItem>
+            </>
+          )}
         </List>
       </Drawer>
     </>

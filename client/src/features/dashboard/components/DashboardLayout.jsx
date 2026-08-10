@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Container } from "@mui/material";
-import { COLORS } from "../../../constant";
+import { COLORS } from "../../../constants/colors";
 
 export default function DashboardLayout({ children }) {
   return (

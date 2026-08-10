@@ -15,62 +15,102 @@ import {
   Button,
 } from "@mui/material";
 import { ChevronDown as ExpandMoreIcon } from "lucide-react";
-import DashboardLayout from "../DashboardLayout";
 import NoOfLots from "./modals/NoOfLots";
-import StrategyBuilder from "./StrategyBuilder";
-import { COLORS } from "../../../../constant";
+import { COLORS } from "../../../../constants/colors";
 
-// Dummy data for the options chain
-const generateDummyData = () => {
-  const baseStrike = 24000;
-  const strikes = [];
-  for (let i = -10; i <= 10; i++) {
-    const strike = baseStrike + i * 100;
-    strikes.push({
-      StrikePrice: strike,
-      CallGamma: (Math.random() * 0.5 + 0.1).toFixed(4),
-      CallVega: (Math.random() * 20 + 5).toFixed(2),
-      CallTheta: (Math.random() * -30 - 10).toFixed(2),
-      CallDelta: (Math.random() * 0.6 + 0.1).toFixed(3),
-      CallLTP: (Math.random() * 200 + 50).toFixed(2),
-      CallIV: (Math.random() * 30 + 10).toFixed(2),
-      PutGamma: (Math.random() * 0.5 + 0.1).toFixed(4),
-      PutVega: (Math.random() * 20 + 5).toFixed(2),
-      PutTheta: (Math.random() * -30 - 10).toFixed(2),
-      PutDelta: (Math.random() * -0.6 - 0.1).toFixed(3),
-      PutLTP: (Math.random() * 200 + 50).toFixed(2),
-      PutIV: (Math.random() * 30 + 10).toFixed(2),
-    });
-  }
-  return strikes;
-};
-
-// Added explicit widths to optimize tableLayout: "fixed"
+// ONLY headers that match your API dataset, organized CE -> STRIKE -> PE
 const headers = [
-  { label: "Gamma", dataKey: "CallGamma", side: "CE", width: "7.5%" },
-  { label: "Vega", dataKey: "CallVega", side: "CE", width: "7.5%" },
-  { label: "Theta", dataKey: "CallTheta", side: "CE", width: "7.5%" },
-  { label: "Delta", dataKey: "CallDelta", side: "CE", width: "7.5%" },
-  { label: "Call Price", dataKey: "CallLTP", side: "CE", isLTP: true, width: "8.5%" },
-  { label: "IV", dataKey: "CallIV", side: "CE", width: "6.5%" },
-  { label: "Strike", dataKey: "StrikePrice", side: "STRIKE", width: "10%" },
-  { label: "IV", dataKey: "PutIV", side: "PE", width: "6.5%" },
-  { label: "Put Price", dataKey: "PutLTP", side: "PE", isLTP: true, width: "8.5%" },
-  { label: "Delta", dataKey: "PutDelta", side: "PE", width: "7.5%" },
-  { label: "Theta", dataKey: "PutTheta", side: "PE", width: "7.5%" },
-  { label: "Vega", dataKey: "PutVega", side: "PE", width: "7.5%" },
-  { label: "Gamma", dataKey: "PutGamma", side: "PE", width: "7.5%" },
+  { label: "OI", dataKey: "CallOI", side: "CE", isNumber: true, width: "10%" },
+  { label: "IV", dataKey: "CallIV", side: "CE", isIV: true, width: "8%" },
+  { label: "LTP", dataKey: "CallLTP", side: "CE", isLTP: true, width: "10%" },
+  {
+    label: "Delta",
+    dataKey: "CallDelta",
+    side: "CE",
+    isDelta: true,
+    width: "9%",
+  },
+  { label: "Strike", dataKey: "StrikePrice", side: "STRIKE", width: "12%" },
+  {
+    label: "Delta",
+    dataKey: "PutDelta",
+    side: "PE",
+    isDelta: true,
+    width: "9%",
+  },
+  { label: "LTP", dataKey: "PutLTP", side: "PE", isLTP: true, width: "10%" },
+  { label: "IV", dataKey: "PutIV", side: "PE", isIV: true, width: "8%" },
+  { label: "OI", dataKey: "PutOI", side: "PE", isNumber: true, width: "10%" },
 ];
 
-const STRIKE_COL_INDEX = 6;
+const STRIKE_COL_INDEX = 4;
+
+// Safely format numerical values based on header metadata
+const formatValue = (value, header) => {
+  if (value === null || value === undefined) return "-";
+
+  const num = Number(value);
+  if (isNaN(num)) return "-";
+
+  if (header.isDelta) {
+    return num.toFixed(2);
+  }
+
+  if (header.isIV) {
+    return `${num.toFixed(2)}`;
+  }
+
+  if (header.isLTP) {
+    return num.toFixed(2);
+  }
+
+  if (header.isNumber) {
+    return num.toLocaleString("en-IN");
+  }
+
+  return value;
+};
+
+// Converts the columnar payload arrays into individual row objects
+const transformColumnarToRows = (dataObj) => {
+
+  if (!dataObj) return [];
+
+  const raw =
+    dataObj?.data?.data?.data ||
+    dataObj?.data?.data ||
+    dataObj?.data ||
+    dataObj;
+
+  const strikesArray = raw?.Strikes || raw?.StrikePrice || raw?.strikes || [];
+
+  if (!Array.isArray(strikesArray) || strikesArray.length === 0) {
+    return [];
+  }
+
+  return strikesArray.map((strike, idx) => {
+    const row = { StrikePrice: strike };
+
+    Object.keys(raw).forEach((key) => {
+      if (Array.isArray(raw[key])) {
+        row[key] = raw[key][idx] ?? null;
+      }
+    });
+
+    return row;
+  });
+};
 
 const HoverCell = memo(function HoverCell({
   value,
   rowData,
   side,
   isLTP,
+  header,
   onPick,
 }) {
+  const displayValue = formatValue(value, header);
+
   return (
     <Box
       className="hover-cell"
@@ -92,8 +132,8 @@ const HoverCell = memo(function HoverCell({
           visibility: "hidden",
           pointerEvents: "none",
           transform: "translate3d(-50%, 4px, 0) scale(0.95)",
-          willChange: "transform, opacity",
-          transition: "opacity 0.15s ease, transform 0.15s ease, visibility 0.15s",
+          transition:
+            "opacity 0.15s ease, transform 0.15s ease, visibility 0.15s",
         },
         "&:hover .buy-sell-buttons": {
           opacity: 1,
@@ -159,7 +199,7 @@ const HoverCell = memo(function HoverCell({
           whiteSpace: "nowrap",
         }}
       >
-        {value}
+        {displayValue}
       </Typography>
     </Box>
   );
@@ -215,7 +255,7 @@ const OptionRow = memo(function OptionRow({ data, isATM, onPick }) {
             sx={{
               borderColor: COLORS.CARD_BORDER,
               p: { xs: "2px", sm: "4px" },
-              position: "relative", 
+              position: "relative",
             }}
           >
             <HoverCell
@@ -223,6 +263,7 @@ const OptionRow = memo(function OptionRow({ data, isATM, onPick }) {
               rowData={data}
               side={header.side}
               isLTP={header.isLTP}
+              header={header}
               onPick={onPick}
             />
           </TableCell>
@@ -232,143 +273,142 @@ const OptionRow = memo(function OptionRow({ data, isATM, onPick }) {
   );
 });
 
-export default function OptionChain({ legsData, setLegsData, onPickOption, atmStrike }) {
-  const [stockData] = useState({
-    data: {
-      data: {
-        data: generateDummyData(),
-        atmstrike: atmStrike, // Using the passed-down prop
-      },
-    },
-  });
-
+export default function OptionChain({
+  legsData = [],
+  setLegsData,
+  onPickOption,
+  atmStrike,
+  stockData,
+}) {
   const [openModal, setOpenModal] = useState(false);
   const [modalData, setModalData] = useState(null);
   const [chainOpen, setChainOpen] = useState(true);
 
-  const stockDataRows = stockData?.data?.data?.data || [];
+  // Handles Buy/Sell click and sets modal parameters
+  const handlePickOption = (type, option, rowData) => {
+    const payload = {
+      id: `${rowData.StrikePrice}-${option}-${type}-${Date.now()}`,
+      type,
+      option,
+      data: rowData,
+      stockName: "NIFTY",
+    };
 
-  const rows = useMemo(
-    () =>
-      stockDataRows.map((row) => ({
-        row,
-        isATM: atmStrike === row.StrikePrice,
-      })),
-    [stockDataRows, atmStrike],
-  );
+    setModalData(payload);
+    setOpenModal(true);
+
+    // if (onPickOption) {
+    //   onPickOption(payload);
+    // }
+  };
+
+  const rows = useMemo(() => {
+    const formattedRows = transformColumnarToRows(stockData?.data);
+    return formattedRows.map((row) => ({
+      row,
+      isATM: Number(atmStrike) === Number(row.StrikePrice),
+    }));
+  }, [stockData, atmStrike]);
 
   return (
-    <Box
-      sx={{
-        mt: 4,
-        borderRadius: "16px",
-        border: `rgba(241, 245, 249, 0.06)`,
-        background: COLORS.CONTAINER_BOX_BG_COLOR,
-        boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
-        backdropFilter: "blur(16px)",
-        overflow: "hidden",
-      }}
-    >
-      <Container
-        maxWidth={false}
+    <>
+      <Box
         sx={{
-          width: "95% !important",
-          maxWidth: "95% !important",
-          px: { xs: 1, sm: 2 },
-          mx: "auto",
+          mt: 4,
+          borderRadius: "16px",
+          background: COLORS.CONTAINER_BOX_BG_COLOR,
+          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
+          backdropFilter: "blur(16px)",
+          overflow: "hidden",
         }}
       >
-        {/* Header Section */}
-        <Box sx={{ textAlign: "center", pt: { xs: 4, sm: 5 }, mb: { xs: 3, sm: 4 } }}>
-          <Typography
-            variant="h4"
-            component="h1"
-            sx={{
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-              background: COLORS.LOGO_TEXT_COLOR,
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              mb: 1.5,
-              fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
-            }}
-          >
-            Options Chain
-          </Typography>
-          <Typography
-            variant="body2"
-            sx={{
-              color: COLORS.LINK_TEXT_COLOR,
-              fontSize: { xs: "0.75rem", sm: "0.875rem" },
-            }}
-          >
-            NIFTY Options Chain - Hover on any option to see Buy/Sell buttons
-          </Typography>
-        </Box>
-
-        {/* Collapse/Expand bar */}
-        <Box
-          onClick={() => setChainOpen((prev) => !prev)}
+        <Container
+          maxWidth={false}
           sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            background: COLORS.CARD_BACKGROUND,
-            border: `1px solid ${COLORS.CARD_BORDER}`,
-            borderBottom: chainOpen ? "none" : `1px solid ${COLORS.CARD_BORDER}`,
-            borderRadius: chainOpen ? "1rem 1rem 0 0" : "1rem",
-            px: { xs: 2, sm: 3 },
-            py: { xs: 1.5, sm: 2 },
-            cursor: "pointer",
-            userSelect: "none",
-            transition: "all 0.2s ease-in-out",
-            "&:hover": {
-              borderColor: COLORS.TEXT_FIELD_BORDER_COLOR,
-            },
+            width: "95% !important",
+            maxWidth: "95% !important",
+            px: { xs: 1, sm: 2 },
+            mx: "auto",
           }}
         >
-          <Box sx={{ width: 32 }} />
-
-          <Typography
+          <Box
             sx={{
-              color: COLORS.MAIN_WHITE_TEXT,
-              fontWeight: 700,
-              fontSize: { xs: "0.9rem", sm: "1rem" },
-              letterSpacing: "0.02em",
               textAlign: "center",
-              flex: 1,
+              pt: { xs: 4, sm: 5 },
+              mb: { xs: 3, sm: 4 },
             }}
           >
-            {chainOpen ? "Hide Option Chain" : "Show Option Chain"}
-          </Typography>
+            <Typography
+              variant="h4"
+              sx={{
+                fontWeight: 800,
+                background: COLORS.LOGO_TEXT_COLOR,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                mb: 1.5,
+                fontSize: { xs: "1.75rem", sm: "2.25rem", md: "2.5rem" },
+              }}
+            >
+              Options Chain
+            </Typography>
+          </Box>
 
-          <IconButton
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              setChainOpen((prev) => !prev);
-            }}
+          <Box
+            onClick={() => setChainOpen((prev) => !prev)}
             sx={{
-              color: COLORS.GREEN_SUB_TEXT,
-              transform: chainOpen ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 0.2s",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              background: COLORS.CARD_BACKGROUND,
+              border: `1px solid ${COLORS.CARD_BORDER}`,
+              borderBottom: chainOpen
+                ? "none"
+                : `1px solid ${COLORS.CARD_BORDER}`,
+              borderRadius: chainOpen ? "1rem 1rem 0 0" : "1rem",
+              px: { xs: 2, sm: 3 },
+              py: { xs: 1.5, sm: 2 },
+              cursor: "pointer",
+              userSelect: "none",
             }}
           >
-            <ExpandMoreIcon size={20} />
-          </IconButton>
-        </Box>
+            <Box sx={{ width: 32 }} />
+            <Typography
+              sx={{
+                color: COLORS.MAIN_WHITE_TEXT,
+                fontWeight: 700,
+                fontSize: { xs: "0.9rem", sm: "1rem" },
+                textAlign: "center",
+                flex: 1,
+              }}
+            >
+              {chainOpen ? "Hide Option Chain" : "Show Option Chain"}
+            </Typography>
 
-        {/* Option Chain table container */}
-        <Box
-          sx={{
-            maxHeight: chainOpen ? "2500px" : "0px",
-            opacity: chainOpen ? 1 : 0,
-            overflow: "hidden",
-            transition: "max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease",
-            mb: 4,
-          }}
-        >
-          <Box sx={{ overflowX: { xs: "auto", lg: "hidden" }, mb: 4 }}>
+            <IconButton
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                setChainOpen((prev) => !prev);
+              }}
+              sx={{
+                color: COLORS.GREEN_SUB_TEXT,
+                transform: chainOpen ? "rotate(180deg)" : "rotate(0deg)",
+                transition: "transform 0.2s",
+              }}
+            >
+              <ExpandMoreIcon size={20} />
+            </IconButton>
+          </Box>
+
+          <Box
+            sx={{
+              maxHeight: chainOpen ? "2500px" : "0px",
+              opacity: chainOpen ? 1 : 0,
+              overflow: "hidden",
+              transition: "max-height 0.3s ease, opacity 0.2s ease",
+              mb: 4,
+            }}
+          >
             <TableContainer
               component={Paper}
               sx={{
@@ -377,17 +417,13 @@ export default function OptionChain({ legsData, setLegsData, onPickOption, atmSt
                 boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
                 border: `1px solid ${COLORS.CARD_BORDER}`,
                 borderTop: "none",
-                overflow: { xs: "auto", lg: "hidden" },
+                overflowX: "auto",
                 "& .MuiTableCell-root": {
                   borderBottom: `1px solid ${COLORS.CARD_BORDER}`,
                 },
-                "& .MuiTable-root": {
-                  tableLayout: "fixed",
-                  minWidth: { xs: "1150px", lg: "100%" },
-                },
               }}
             >
-              <Table stickyHeader size="small" aria-label="options chain table">
+              <Table stickyHeader size="small">
                 <colgroup>
                   {headers.map((header, idx) => (
                     <col key={idx} style={{ width: header.width }} />
@@ -417,7 +453,6 @@ export default function OptionChain({ legsData, setLegsData, onPickOption, atmSt
                               ? `2px solid ${COLORS.TEXT_FIELD_BORDER_COLOR}`
                               : "inherit",
                           p: { xs: "8px 2px", sm: "12px 4px" },
-                          whiteSpace: "nowrap",
                           background: "#050913",
                         }}
                       >
@@ -430,26 +465,25 @@ export default function OptionChain({ legsData, setLegsData, onPickOption, atmSt
                 <TableBody>
                   {rows.map(({ row, isATM }) => (
                     <OptionRow
-                      key={row.StrikePrice}
+                      key={row?.StrikePrice}
                       data={row}
                       isATM={isATM}
-                      onPick={onPickOption} // Callback passed from parent
+                      onPick={handlePickOption}
                     />
                   ))}
                 </TableBody>
               </Table>
             </TableContainer>
           </Box>
-        </Box>
-
-        <NoOfLots
-          openModal={openModal}
-          modalData={modalData}
-          setOpenModal={setOpenModal}
-          setLegsData={setLegsData}
-          legsData={legsData}
-        />
-      </Container>
-    </Box>
+        </Container>
+      </Box>
+      <NoOfLots
+        openModal={openModal}
+        modalData={modalData}
+        setOpenModal={setOpenModal}
+        setLegsData={setLegsData}
+        legsData={legsData}
+      />
+    </>
   );
 }

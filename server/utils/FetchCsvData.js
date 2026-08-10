@@ -1,11 +1,13 @@
-// const fs = require("fs");
-// const readline = require("readline");
+import fs from "fs";
+import readline from "readline";
 
-import fs from "fs"
-import readline from "readline"
+// Normalizes month abbreviation mismatches for comparison purposes only —
+// doesn't change what's actually in the file, just how we match against it.
+function normalizeMonthAbbrev(str) {
+  return str.replace(/SEPT/i, "Sep");
+}
 
-async function extractDataBetweenTime(filePath, startTime, endTime) {
-  // console.log(filePath,startTime,endTime)
+export default async function extractDataBetweenTime(filePath, startTime, endTime) {
   const fileStream = fs.createReadStream(filePath);
   const rl = readline.createInterface({
     input: fileStream,
@@ -17,8 +19,11 @@ async function extractDataBetweenTime(filePath, startTime, endTime) {
   const columns = {};
   let firstline = "";
 
+  // Normalize the caller-provided boundaries once, up front
+  const normalizedStartTime = normalizeMonthAbbrev(startTime);
+  const normalizedEndTime = normalizeMonthAbbrev(endTime);
+
   const parseCsvLine = (line) => {
-    // Split line by commas but preserve quoted values
     const result = [];
     let current = "";
     let inQuotes = false;
@@ -38,31 +43,39 @@ async function extractDataBetweenTime(filePath, startTime, endTime) {
         current += char;
       }
     }
-    result.push(current.trim()); // last value
+    result.push(current.trim());
     return result;
   };
 
   for await (const rawLine of rl) {
     const line = rawLine.trim();
+    if (!line) continue;
 
-    if (!isCollecting && line.startsWith(startTime)) {
+    // Normalize each file line the same way before comparing —
+    // "SEPT" in the file now matches "SEP" in your startTime/endTime
+    const normalizedLine = normalizeMonthAbbrev(line);
+
+    if (isCollecting && normalizedLine.startsWith(normalizedEndTime)) {
+      break;
+    }
+
+    if (!isCollecting && normalizedLine.startsWith(normalizedStartTime)) {
       if (firstline === "") {
-        firstline = line;
+        firstline = line; // keep the ORIGINAL line (with "SEPT") for display/output
       }
       isCollecting = true;
       continue;
     }
 
-    if (isCollecting && line.startsWith(endTime)) {
-      break;
-    }
-
     if (isCollecting) {
+      if (normalizedLine.startsWith("Time :") && !normalizedLine.startsWith(normalizedStartTime)) {
+        break;
+      }
+
       if (headers.length === 0) {
-        // Get combined header and split into individual headers
         headers = line.split(",").map((h) => h.trim());
         headers.forEach((h) => (columns[h] = []));
-      } else if (line !== "null" && line !== "") {
+      } else if (line !== "null") {
         const values = parseCsvLine(line);
         headers.forEach((h, idx) => {
           columns[h].push(parseNumber(values[idx]));
@@ -75,17 +88,11 @@ async function extractDataBetweenTime(filePath, startTime, endTime) {
     throw new Error(`No data found between ${startTime} and ${endTime}.`);
   }
 
-  // console.log(firstline);
-
-  // return columns;
   return { firstline, data: columns };
 }
 
-// Helper
 function parseNumber(value) {
   if (!value || value === "-" || value.trim() === "") return null;
   const num = Number(value.replace(/,/g, ""));
   return isNaN(num) ? value : num;
 }
-
-export default extractDataBetweenTime;

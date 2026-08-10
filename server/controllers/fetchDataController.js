@@ -28,18 +28,19 @@ export const getStockData = async (req, res, next) => {
       `${expiry}.csv`
     );
 
-    console.log(filePath)
-
     // Convert date into required CSV format: "16-May-2024"
     const formattedDate = formatDateForCSV(date);
     const weekday = getWeekday(date); // e.g. "Thu"
 
+    
     // Build correct CSV matching strings
     const startTimeStr = `Time : ${weekday} ${formattedDate} ${time}`;
     const endTimeStr = `Time : ${weekday} ${formattedDate} ${addMinutesToTime(
       time,
       5
     )}`;
+
+
 
     const { firstline, data } = await extractDataBetweenTime(
       filePath,

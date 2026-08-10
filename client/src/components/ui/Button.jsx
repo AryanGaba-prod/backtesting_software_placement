@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@mui/material";
-import { COLORS } from "../../constant"; // Adjust path if needed
+import { COLORS } from "../../constants/colors";
 
 export function PrimaryButton({ children, sx, ...props }) {
   return (
@@ -22,9 +22,9 @@ export function PrimaryButton({ children, sx, ...props }) {
           transform: "translateY(-1px)",
           boxShadow: "0 6px 24px rgba(0,200,150,0.3)",
           opacity: 0.95,
-          background: COLORS.BUTTON_COLOR, // Keeps gradient intact
+          background: COLORS.BUTTON_COLOR, 
         },
-        ...sx, // Merges any extra runtime styles smoothly
+        ...sx,
       }}
     >
       {children}
@@ -48,10 +48,9 @@ export function NavLinkButton({ children, sx, ...props }) {
         transition: "all 0.25s ease",
         "&:hover": {
           color: "#F8FAFC",
-          // THEME FIX: Uses a high-tech blue tint instead of generic flat white alpha overlays
           background: "rgba(59, 130, 246, 0.05)",
         },
-        ...sx, // Merges custom overrides flawlessly
+        ...sx,
       }}
     >
       {children}
@@ -82,7 +81,7 @@ export function SecondaryButton({ children, sx, ...props }) {
           color: "#F8FAFC",
           transform: "translateY(-1px)",
         },
-        ...sx, // Merges custom overrides cleanly
+        ...sx,
       }}
     >
       {children}

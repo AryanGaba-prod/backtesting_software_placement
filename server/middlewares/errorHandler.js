@@ -2,7 +2,7 @@
 const errorHandler = (err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   console.log(err)
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV !== 'production') {
     // Detailed error info for you while coding on localhost
     res.status(err.statusCode).json({
       status: 'error',

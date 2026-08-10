@@ -1,16 +1,3 @@
-// pages/StrategyBuilder.jsx
-//
-// Self-contained "live" Strategy Builder.
-// Consumes legs pushed from the Option Chain (BUY/SELL clicks) and renders
-// them dynamically with live Greeks + PnL + a payoff chart.
-// Visual language (colors, glass panels, rounded cards, collapse bar) is
-// matched 1:1 with OptionChain.jsx so both pages feel like one product.
-//
-// NOTE: This is intentionally a single file for now (as requested). Once you
-// split it into components, MetricPill / LegRow / PayoffChart / LegsTable
-// are the natural boundaries — they're already written as isolated,
-// memoized pieces below so extraction later is a copy/paste job.
-
 import React, { useState, useMemo, useCallback, memo } from "react";
 import {
   Container,
@@ -24,212 +11,41 @@ import {
   TableHead,
   TableRow,
   IconButton,
-  Button,
-  TextField,
   Tooltip as MuiTooltip,
 } from "@mui/material";
 import {
   ChevronDown as ExpandMoreIcon,
-  Trash2 as TrashIcon,
   ArrowUpCircle,
   ArrowDownCircle,
   Pencil as EditIcon,
-  Save as SaveIcon,
 } from "lucide-react";
-import { COLORS } from "../../../../constant";
-import PayoffChart from "../PayoffChart";
+import { COLORS } from "../../../../constants/colors";
+import StrategyPayoffSection, {
+  MetricPill,
+} from "../../../../helper/StrategyPayoffSection";
+import {
+  fmt,
+  fmtSigned,
+  legLTP,
+  legPnL,
+  legGreekContribution,
+  DEFAULT_LOT_SIZE,
+  computeTotals,
+} from "../../../../helper/OptionsCalc";
+import EditPositionModal from "../../modals/EditPositionModal";
 
 // -----------------------------------------------------------------------
-// Config
+// LegRow Component
 // -----------------------------------------------------------------------
-
-const DEFAULT_LOT_SIZE = 75; // NIFTY default; override per-leg if needed
-
-// -----------------------------------------------------------------------
-// Small pure helpers (kept outside the component so they aren't re-created
-// on every render, and so useMemo dependency arrays stay simple)
-// -----------------------------------------------------------------------
-
-const dirSign = (type) => (type === "SELL" ? -1 : 1);
-
-const fmt = (n, decimals = 2) => {
-  if (n === null || n === undefined || Number.isNaN(n)) return "0.00";
-  return Number(n).toFixed(decimals);
-};
-
-const fmtSigned = (n, decimals = 2) => {
-  const v = Number(n) || 0;
-  const s = v >= 0 ? "+" : "";
-  return `${s}${v.toFixed(decimals)}`;
-};
-
-/** Live LTP for a leg's option side, from its row snapshot. */
-const legLTP = (leg) =>
-  leg.option === "CE" ? Number(leg.data.CallLTP) : Number(leg.data.PutLTP);
-
-/** Greeks lookup for a leg's option side. */
-const legGreek = (leg, greek) =>
-  Number(leg.data[`${leg.option === "CE" ? "Call" : "Put"}${greek}`]) || 0;
-
-/** Net quantity (signed) for a leg. */
-const legQty = (leg) => (leg.lots || 1) * (leg.lotSize || DEFAULT_LOT_SIZE);
-
-/** Per-leg live PnL = (current - entry) * qty * direction */
-const legPnL = (leg) => {
-  const current = legLTP(leg);
-  const entry = Number(leg.entryPrice ?? current);
-  return (current - entry) * legQty(leg) * dirSign(leg.type);
-};
-
-/** Per-leg live greek contribution, sign-adjusted for direction. */
-const legGreekContribution = (leg, greek) =>
-  legGreek(leg, greek) * legQty(leg) * dirSign(leg.type);
-
-// -----------------------------------------------------------------------
-// Payoff calculation — mirrors the option-chain's math so both stay
-// consistent. Pure function, no React state, so it's cheap to memoize.
-// -----------------------------------------------------------------------
-
-function calculatePayoff(legs, spot) {
-  if (!Array.isArray(legs) || legs.length === 0 || !spot) {
-    return {
-      maxProfit: null,
-      maxLoss: null,
-      breakEvens: [],
-      currentSpotPrice: spot || null,
-    };
-  }
-
-  const prepared = legs.map((leg) => {
-    const strike = Number(leg.data.StrikePrice);
-    const entryPremium = Number(leg.entryPrice ?? legLTP(leg));
-    const isCall = leg.option === "CE";
-
-    return {
-      strike,
-      premium: entryPremium,
-      qty: legQty(leg),
-      direction: leg.type,
-      isCall,
-    };
-  });
-
-  const strikes = prepared.map((l) => l.strike);
-  const minStrike = Math.min(...strikes);
-  const maxStrike = Math.max(...strikes);
-  const maxDistance = Math.max(
-    Math.abs(spot - minStrike),
-    Math.abs(spot - maxStrike),
-    spot * 0.05, // guarantee some width even for single-leg ATM strategies
-  );
-  const halfSpan = maxDistance * 1.3;
-  const minSpot = Math.floor(spot - halfSpan);
-  const maxSpot = Math.ceil(spot + halfSpan);
-  const step = Math.max(1, Math.ceil((maxSpot - minSpot) / 400));
-
-  let maxProfit = -Infinity;
-  let maxLoss = Infinity;
-  const breakEvens = [];
-  let prevSpotVal = null;
-  let prevPnl = null;
-
-  for (let s = minSpot; s <= maxSpot; s += step) {
-    let pnlExpiry = 0;
-
-    for (const leg of prepared) {
-      const intrinsic = leg.isCall
-        ? Math.max(s - leg.strike, 0)
-        : Math.max(leg.strike - s, 0);
-
-      const sign = leg.direction === "SELL" ? -1 : 1;
-      pnlExpiry += sign * (intrinsic - leg.premium) * leg.qty;
-    }
-
-    if (pnlExpiry > maxProfit) maxProfit = pnlExpiry;
-    if (pnlExpiry < maxLoss) maxLoss = pnlExpiry;
-
-    if (prevPnl !== null && prevPnl * pnlExpiry < 0) {
-      const slope = (pnlExpiry - prevPnl) / (s - prevSpotVal);
-      if (slope !== 0) {
-        const be = prevSpotVal - prevPnl / slope;
-        const rounded = parseFloat(be.toFixed(2));
-        if (!breakEvens.includes(rounded)) breakEvens.push(rounded);
-      }
-    }
-
-    prevSpotVal = s;
-    prevPnl = pnlExpiry;
-  }
-
-  return {
-    maxProfit: maxProfit === -Infinity ? 0 : maxProfit,
-    maxLoss: maxLoss === Infinity ? 0 : maxLoss,
-    breakEvens,
-    currentSpotPrice: spot,
-  };
-}
-
-// -----------------------------------------------------------------------
-// Small presentational pieces
-// -----------------------------------------------------------------------
-
-const MetricPill = memo(function MetricPill({
-  label,
-  value,
-  tone = "neutral",
-}) {
-  const color =
-    tone === "up"
-      ? COLORS.GREEN_SUB_TEXT
-      : tone === "down"
-        ? "#f87171"
-        : COLORS.MAIN_WHITE_TEXT;
-
-  return (
-    <Box
-      sx={{
-        flex: { xs: "1 1 45%", sm: "1 1 22%", md: "1 1 0" },
-        minWidth: 0,
-        px: { xs: 1.5, sm: 2 },
-        py: { xs: 1, sm: 1.25 },
-        borderRadius: "10px",
-        border: `1px solid ${COLORS.CARD_BORDER}`,
-        background: "rgba(255,255,255,0.02)",
-        textAlign: "center",
-      }}
-    >
-      <Typography
-        sx={{
-          color: COLORS.LINK_TEXT_COLOR,
-          fontSize: { xs: "0.65rem", sm: "0.7rem" },
-          fontWeight: 700,
-          letterSpacing: "0.04em",
-          textTransform: "uppercase",
-          mb: 0.5,
-        }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        sx={{
-          color,
-          fontWeight: 800,
-          fontSize: { xs: "0.95rem", sm: "1.1rem" },
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-        }}
-      >
-        {value}
-      </Typography>
-    </Box>
-  );
-});
-
-const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
+const LegRow = memo(function LegRow({ leg, setIsEditing, setEditModalData }) {
   const pnl = legPnL(leg);
   const pnlPositive = pnl >= 0;
   const isBuy = leg.type === "BUY";
+
+  // Checks leg.status property or falls back to PnL status
+  const isStatusGreen = leg.status
+    ? ["PROFIT", "ACTIVE", "OPEN"].includes(String(leg.status).toUpperCase())
+    : pnlPositive;
 
   return (
     <TableRow
@@ -238,6 +54,7 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
         transition: "background-color 0.1s linear",
       }}
     >
+      {/* 1. Side */}
       <TableCell
         align="center"
         sx={{
@@ -264,6 +81,7 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
         </Box>
       </TableCell>
 
+      {/* 2. Strike */}
       <TableCell
         align="center"
         sx={{
@@ -279,13 +97,14 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
             fontSize: { xs: "0.75rem", sm: "0.85rem" },
           }}
         >
-          {leg.data.StrikePrice}
+          {leg.data?.StrikePrice ?? leg.strike}
         </Typography>
         <Typography sx={{ color: COLORS.LINK_TEXT_COLOR, fontSize: "0.65rem" }}>
           {leg.option}
         </Typography>
       </TableCell>
 
+      {/* 3. Entry */}
       <TableCell
         align="center"
         sx={{
@@ -303,6 +122,7 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
         </Typography>
       </TableCell>
 
+      {/* 4. LTP */}
       <TableCell
         align="center"
         sx={{
@@ -324,6 +144,24 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
         align="center"
         sx={{
           borderColor: COLORS.CARD_BORDER,
+          p: { xs: "6px 2px", sm: "8px 4px" },
+        }}
+      >
+        <Typography
+          sx={{
+            color: COLORS.MAIN_WHITE_TEXT,
+            fontSize: { xs: "0.75rem", sm: "0.85rem" },
+          }}
+        >
+          {leg?.exitPrice}
+        </Typography>
+      </TableCell>
+
+      {/* 5. Lots */}
+      <TableCell
+        align="center"
+        sx={{
+          borderColor: COLORS.CARD_BORDER,
           p: { xs: "4px 2px", sm: "6px 4px" },
         }}
       >
@@ -332,53 +170,101 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            bgcolor: "rgba(255, 255, 255, 0.03)", // Light subtle background fill
-            border: `1px solid ${COLORS.CARD_BORDER}`, // Clean border line
-            borderRadius: "6px",
-            minWidth: "46px", // Keeps it standard width like the input field was
-            height: "26px", // Compact layout height
-            px: 1,
-            userSelect: "none", // Prevent highlighting during interactions
+            gap: 0.5,
           }}
         >
-          <Typography
-            variant="body2"
+          <Box
             sx={{
-              color: COLORS.MAIN_WHITE_TEXT,
-              fontSize: "0.8rem",
-              fontWeight: 600,
-              textAlign: "center",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              bgcolor: "rgba(255, 255, 255, 0.03)",
+              border: `1px solid ${COLORS.CARD_BORDER}`,
+              borderRadius: "6px",
+              minWidth: "40px",
+              height: "26px",
+              px: 1,
+              userSelect: "none",
             }}
           >
-            {leg.lots}
-          </Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: COLORS.MAIN_WHITE_TEXT,
+                fontSize: "0.8rem",
+                fontWeight: 600,
+                textAlign: "center",
+              }}
+            >
+              {leg.lots}
+            </Typography>
+          </Box>
         </Box>
       </TableCell>
 
-      {["Delta", "Theta", "Gamma", "Vega"].map((g) => (
-        <TableCell
-          key={g}
-          align="center"
+      {/* 6-9. Greeks */}
+      <TableCell
+        align="center"
+        sx={{
+          borderColor: COLORS.CARD_BORDER,
+          p: { xs: "6px 2px", sm: "8px 4px" },
+        }}
+      >
+        <Typography
           sx={{
-            borderColor: COLORS.CARD_BORDER,
-            p: { xs: "6px 2px", sm: "8px 4px" },
-            display: {
-              xs: g !== "Delta" ? "none" : "table-cell",
-              md: "table-cell",
-            },
+            color: COLORS.MAIN_WHITE_TEXT,
+            fontSize: { xs: "0.7rem", sm: "0.8rem" },
           }}
         >
-          <Typography
-            sx={{
-              color: COLORS.MAIN_WHITE_TEXT,
-              fontSize: { xs: "0.7rem", sm: "0.8rem" },
-            }}
-          >
-            {fmt(legGreekContribution(leg, g))}
-          </Typography>
-        </TableCell>
-      ))}
+          {fmt(legGreekContribution(leg, "Delta"))}
+        </Typography>
+      </TableCell>
 
+      {/* 7. OI */}
+      <TableCell
+        align="center"
+        sx={{
+          borderColor: COLORS.CARD_BORDER,
+          p: { xs: "6px 2px", sm: "8px 4px" },
+          display: { xs: "none", md: "table-cell" },
+        }}
+      >
+        <Typography
+          sx={{
+            color: COLORS.MAIN_WHITE_TEXT,
+            fontSize: { xs: "0.7rem", sm: "0.8rem" },
+          }}
+        >
+          {(leg.option === "CE"
+            ? leg.data.CallOI
+            : leg.data.PutOI
+          )?.toLocaleString("en-IN") ?? "—"}
+        </Typography>
+      </TableCell>
+
+      {/* 8. IV */}
+      <TableCell
+        align="center"
+        sx={{
+          borderColor: COLORS.CARD_BORDER,
+          p: { xs: "6px 2px", sm: "8px 4px" },
+          display: { xs: "none", md: "table-cell" },
+        }}
+      >
+        <Typography
+          sx={{
+            color: COLORS.MAIN_WHITE_TEXT,
+            fontSize: { xs: "0.7rem", sm: "0.8rem" },
+          }}
+        >
+          {(leg.option === "CE" ? leg.data.CallIV : leg.data.PutIV)?.toFixed(
+            2,
+          ) ?? "—"}
+          
+        </Typography>
+      </TableCell>
+
+      {/* 10. PnL */}
       <TableCell
         align="center"
         sx={{
@@ -397,6 +283,54 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
         </Typography>
       </TableCell>
 
+      {/* 11. Status */}
+      <TableCell
+        align="center"
+        sx={{
+          borderColor: COLORS.CARD_BORDER,
+          p: { xs: "6px 2px", sm: "8px 4px" },
+        }}
+      >
+        {(() => {
+          const isClosed = Number(leg?.exitPrice) > 0;
+
+          // Determine dynamic title text
+          const statusText = isClosed
+            ? "Closed"
+            : leg.status || (isStatusGreen ? "Profit" : "Loss");
+
+          // Determine indicator dot color (Gray for Closed, Green for Profit, Red for Loss)
+          const dotColor = isClosed
+            ? "#94a3b8"
+            : isStatusGreen
+              ? "#22c55e"
+              : "#ef4444";
+
+          const dotGlow = isClosed
+            ? "0 0 6px rgba(148, 163, 184, 0.4)"
+            : isStatusGreen
+              ? "0 0 8px rgba(34, 197, 94, 0.6)"
+              : "0 0 8px rgba(239, 68, 68, 0.6)";
+
+          return (
+            <MuiTooltip title={`Status: ${statusText}`}>
+              <Box
+                sx={{
+                  display: "inline-block",
+                  width: "10px",
+                  height: "10px",
+                  borderRadius: "50%",
+                  backgroundColor: dotColor,
+                  boxShadow: dotGlow,
+                  transition: "all 0.2s ease",
+                }}
+              />
+            </MuiTooltip>
+          );
+        })()}
+      </TableCell>
+
+      {/* 12. Edit Action */}
       <TableCell
         align="center"
         sx={{
@@ -404,13 +338,19 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
           p: { xs: "4px 2px", sm: "6px 4px" },
         }}
       >
-        <MuiTooltip title="Remove leg">
+        <MuiTooltip title="Edit leg">
           <IconButton
             size="small"
-            onClick={() => onRemove(leg.id)}
-            sx={{ color: "#f87171" }}
+            onClick={() => {
+              setEditModalData(leg);
+              setIsEditing(true);
+            }}
+            sx={{
+              color: COLORS.LINK_TEXT_COLOR || "#94a3b8",
+              "&:hover": { color: "#00C896" },
+            }}
           >
-            <TrashIcon size={16} />
+            <EditIcon size={16} />
           </IconButton>
         </MuiTooltip>
       </TableCell>
@@ -419,32 +359,31 @@ const LegRow = memo(function LegRow({ leg, onLotsChange, onRemove }) {
 });
 
 // -----------------------------------------------------------------------
-// Main component
+// Main Component
 // -----------------------------------------------------------------------
-
-/**
- * @param {Array} legsData  Raw legs as pushed by OptionChain's onPick:
- *                          { type: "BUY"|"SELL", option: "CE"|"PE", data: rowSnapshot, stockName }
- * @param {Function} setLegsData  Setter for legsData (same array reference the
- *                          OptionChain page owns), so removing/editing here
- *                          stays in sync with the page.
- * @param {Number} spotPrice  Current underlying spot (for payoff centering).
- * @param {Number} lotSize    Contract lot size (defaults to DEFAULT_LOT_SIZE).
- */
 export default function StrategyBuilder({
   legsData = [],
   setLegsData,
-  spotPrice,
-  lotSize = DEFAULT_LOT_SIZE,
+  strategyMeta = {},
 }) {
   const [chainOpen, setChainOpen] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  const [editModalData, setEditModalData] = useState({});
 
-  // Normalize incoming legs into a stable shape with an id, entryPrice
-  // (snapshot LTP at time of add) and lots — only computed once per new leg.
+  const {
+    expiry: expiryDate,
+    futuresPrice,
+    lotSize: metaLotSize,
+    iv,
+  } = strategyMeta;
+
+  const effectiveLotSize = metaLotSize || null;
+
+  // Preserve raw fields while assigning fallbacks
   const legs = useMemo(
     () =>
       (legsData || []).map((raw, idx) => ({
+        ...raw,
         id:
           raw.id ?? `${raw.data?.StrikePrice}-${raw.option}-${raw.type}-${idx}`,
         type: raw.type,
@@ -452,67 +391,61 @@ export default function StrategyBuilder({
         data: raw.data,
         entryPrice: raw.entryPrice ?? legLTP(raw),
         lots: raw.lots ?? 1,
-        lotSize: raw.lotSize ?? lotSize,
+        lotSize: raw.lotSize ?? effectiveLotSize,
       })),
-    [legsData, lotSize],
+    [legsData, effectiveLotSize],
   );
 
   const spot = useMemo(() => {
-    if (spotPrice) return Number(spotPrice);
-    // fall back to the ATM-ish strike of the first leg if no spot is passed
-    return legs[0] ? Number(legs[0].data.StrikePrice) : 0;
-  }, [spotPrice, legs]);
+    if (futuresPrice) return Number(futuresPrice);
+    return legs[0] ? Number(legs[0].data?.StrikePrice ?? legs[0].strike) : 0;
+  }, [futuresPrice, legs]);
 
-  const totals = useMemo(() => {
-    let pnl = 0;
-    let delta = 0;
-    let theta = 0;
-    let gamma = 0;
-    let vega = 0;
-    for (const leg of legs) {
-      pnl += legPnL(leg);
-      delta += legGreekContribution(leg, "Delta");
-      theta += legGreekContribution(leg, "Theta");
-      gamma += legGreekContribution(leg, "Gamma");
-      vega += legGreekContribution(leg, "Vega");
-    }
-    return { pnl, delta, theta, gamma, vega };
-  }, [legs]);
+  const totals = useMemo(() => computeTotals(legs), [legs]);
 
-  const payoffResult = useMemo(() => calculatePayoff(legs, spot), [legs, spot]);
-
-  const handleLotsChange = useCallback(
-    (id, lots) => {
+  // Handler for modifying leg from EditPositionModal
+  const handleModifyLeg = useCallback(
+    (updatedLeg) => {
       setLegsData((prev) =>
         prev.map((raw, idx) => {
           const rawId =
             raw.id ??
             `${raw.data?.StrikePrice}-${raw.option}-${raw.type}-${idx}`;
-          return rawId === id ? { ...raw, id: rawId, lots } : raw;
+          if (rawId === updatedLeg.id) {
+            return {
+              ...raw,
+              option: updatedLeg.option,
+              type: updatedLeg.type,
+              lots: updatedLeg.lots,
+              entryPrice: updatedLeg.entryPrice,
+              exitPrice: updatedLeg.exitPrice,
+            };
+          }
+          return raw;
         }),
       );
+      setIsEditing(false);
+      setEditModalData({});
     },
     [setLegsData],
   );
 
-  const handleRemove = useCallback(
-    (id) => {
+  // Handler for deleting leg from EditPositionModal
+  const handleDeleteLeg = useCallback(
+    (targetId) => {
       setLegsData((prev) =>
         prev.filter((raw, idx) => {
           const rawId =
             raw.id ??
             `${raw.data?.StrikePrice}-${raw.option}-${raw.type}-${idx}`;
-          return rawId !== id;
+          return rawId !== targetId;
         }),
       );
+      setIsEditing(false);
+      setEditModalData({});
     },
     [setLegsData],
   );
-
-  const handleClearAll = useCallback(() => setLegsData([]), [setLegsData]);
-
-  const handleEdit = useCallback(() => setIsEditing(true), []);
-  const handleSave = useCallback(() => setIsEditing(false), []);
 
   const hasLegs = legs.length > 0;
 
@@ -537,7 +470,6 @@ export default function StrategyBuilder({
           mx: "auto",
         }}
       >
-        {/* Header */}
         <Box
           sx={{
             textAlign: "center",
@@ -571,15 +503,66 @@ export default function StrategyBuilder({
               ? `${legs.length} leg${legs.length > 1 ? "s" : ""} • Buy/Sell from the Option Chain to add more`
               : "Buy or Sell options from the Option Chain above to build a strategy"}
           </Typography>
+
+          {hasLegs &&
+            (expiryDate || futuresPrice || effectiveLotSize || iv) && (
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: { xs: 1, sm: 2 },
+                  mt: 2,
+                }}
+              >
+                {expiryDate && (
+                  <Typography
+                    sx={{ color: COLORS.LINK_TEXT_COLOR, fontSize: "0.75rem" }}
+                  >
+                    Expiry:{" "}
+                    <b style={{ color: COLORS.MAIN_WHITE_TEXT }}>
+                      {expiryDate}
+                    </b>
+                  </Typography>
+                )}
+                {futuresPrice != null && (
+                  <Typography
+                    sx={{ color: COLORS.LINK_TEXT_COLOR, fontSize: "0.75rem" }}
+                  >
+                    Futures:{" "}
+                    <b style={{ color: COLORS.MAIN_WHITE_TEXT }}>
+                      {fmt(futuresPrice)}
+                    </b>
+                  </Typography>
+                )}
+                {effectiveLotSize && (
+                  <Typography
+                    sx={{ color: COLORS.LINK_TEXT_COLOR, fontSize: "0.75rem" }}
+                  >
+                    Lot Size:{" "}
+                    <b style={{ color: COLORS.MAIN_WHITE_TEXT }}>
+                      {effectiveLotSize}
+                    </b>
+                  </Typography>
+                )}
+                {iv != null && (
+                  <Typography
+                    sx={{ color: COLORS.LINK_TEXT_COLOR, fontSize: "0.75rem" }}
+                  >
+                    IV:{" "}
+                    <b style={{ color: COLORS.MAIN_WHITE_TEXT }}>{fmt(iv)}</b>
+                  </Typography>
+                )}
+              </Box>
+            )}
         </Box>
 
-        {/* Collapse/Expand bar */}
         <Box
           onClick={() => setChainOpen((prev) => !prev)}
           sx={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
+            justify: "space-between",
             background: COLORS.CARD_BACKGROUND,
             border: `1px solid ${COLORS.CARD_BORDER}`,
             borderBottom: chainOpen
@@ -656,37 +639,6 @@ export default function StrategyBuilder({
               </Box>
             ) : (
               <>
-                {/* 1. Max Profit / Max Loss (+ breakeven, spot) */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: { xs: 1, sm: 1.5 },
-                    mb: { xs: 2, sm: 3 },
-                  }}
-                >
-                  <MetricPill
-                    label="Max Profit"
-                    value={fmtSigned(payoffResult.maxProfit, 0)}
-                    tone="up"
-                  />
-                  <MetricPill
-                    label="Max Loss"
-                    value={fmtSigned(payoffResult.maxLoss, 0)}
-                    tone="down"
-                  />
-                  <MetricPill
-                    label="Breakeven(s)"
-                    value={
-                      payoffResult.breakEvens.length
-                        ? payoffResult.breakEvens.join(", ")
-                        : "—"
-                    }
-                  />
-                  <MetricPill label="Spot" value={fmt(spot, 0)} />
-                </Box>
-
-                {/* 2. Legs table */}
                 <Box sx={{ overflowX: "auto", mb: { xs: 3, sm: 4 } }}>
                   <TableContainer
                     component={Paper}
@@ -709,13 +661,14 @@ export default function StrategyBuilder({
                             "Strike",
                             "Entry",
                             "LTP",
+                            "Exit",
                             "Lots",
                             "Delta",
-                            "Theta",
-                            "Gamma",
-                            "Vega",
+                            "OI",
+                            "IV",
                             "PnL",
-                            "",
+                            "Status",
+                            "Edit",
                           ].map((h, i) => (
                             <TableCell
                               key={h + i}
@@ -728,7 +681,7 @@ export default function StrategyBuilder({
                                 p: { xs: "6px 2px", sm: "10px 4px" },
                                 whiteSpace: "nowrap",
                                 background: "#050913",
-                                display: ["Theta", "Gamma", "Vega"].includes(h)
+                                display: ["OI", "IV"].includes(h)
                                   ? { xs: "none", md: "table-cell" }
                                   : "table-cell",
                               }}
@@ -743,8 +696,8 @@ export default function StrategyBuilder({
                           <LegRow
                             key={leg.id}
                             leg={leg}
-                            onLotsChange={handleLotsChange}
-                            onRemove={handleRemove}
+                            setIsEditing={setIsEditing}
+                            setEditModalData={setEditModalData}
                           />
                         ))}
                       </TableBody>
@@ -752,7 +705,6 @@ export default function StrategyBuilder({
                   </TableContainer>
                 </Box>
 
-                {/* 3. Greeks / Net PnL boxes */}
                 <Box
                   sx={{
                     display: "flex",
@@ -761,92 +713,38 @@ export default function StrategyBuilder({
                     mb: { xs: 2, sm: 3 },
                   }}
                 >
+                  <MetricPill label="Delta" value={fmt(totals.delta)} />
                   <MetricPill
                     label="Net PnL"
                     value={fmtSigned(totals.pnl, 0)}
                     tone={totals.pnl >= 0 ? "up" : "down"}
                   />
-                  <MetricPill label="Delta" value={fmt(totals.delta)} />
-                  <MetricPill label="Theta" value={fmt(totals.theta)} />
-                  <MetricPill label="Gamma" value={fmt(totals.gamma, 3)} />
-                  <MetricPill label="Vega" value={fmt(totals.vega)} />
                 </Box>
 
-                {/* 3b. Live payoff chart — same legs + spot StrategyBuilder
-                    just computed above, so it re-renders on every tick the
-                    Option Chain pushes new LTPs/greeks down. */}
-                <PayoffChart legs={legs} spot={spot} />
-
-                {/* 4. Buttons */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    gap: 1.5,
-                    flexWrap: "wrap",
-                    mb: { xs: 1, sm: 2 },
-                  }}
-                >
-                  {!isEditing ? (
-                    <Button
-                      variant="outlined"
-                      onClick={handleEdit}
-                      startIcon={<EditIcon size={16} />}
-                      sx={{
-                        color: COLORS.GREEN_SUB_TEXT,
-                        borderColor: "rgba(34,197,94,0.4)",
-                        textTransform: "none",
-                        fontWeight: 600,
-                        "&:hover": {
-                          borderColor: COLORS.GREEN_SUB_TEXT,
-                          bgcolor: "rgba(34,197,94,0.08)",
-                        },
-                      }}
-                    >
-                      Edit
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outlined"
-                      onClick={handleSave}
-                      startIcon={<SaveIcon size={16} />}
-                      sx={{
-                        color: COLORS.GREEN_SUB_TEXT,
-                        borderColor: "rgba(34,197,94,0.4)",
-                        textTransform: "none",
-                        fontWeight: 600,
-                        "&:hover": {
-                          borderColor: COLORS.GREEN_SUB_TEXT,
-                          bgcolor: "rgba(34,197,94,0.08)",
-                        },
-                      }}
-                    >
-                      Save
-                    </Button>
-                  )}
-                  <Button
-                    variant="outlined"
-                    onClick={handleClearAll}
-                    startIcon={<TrashIcon size={16} />}
-                    sx={{
-                      color: "#f87171",
-                      borderColor: "rgba(239,68,68,0.4)",
-                      textTransform: "none",
-                      fontWeight: 600,
-                      "&:hover": {
-                        borderColor: "#f87171",
-                        bgcolor: "rgba(239,68,68,0.08)",
-                      },
-                    }}
-                  >
-                    Clear All Legs
-                  </Button>
-                </Box>
+                <StrategyPayoffSection
+                  legs={legs}
+                  spot={spot}
+                  expiryDate={expiryDate}
+                />
               </>
             )}
           </Box>
         </Box>
       </Container>
+
+      {/* Edit Modal Connection */}
+      {isEditing && (
+        <EditPositionModal
+          open={isEditing}
+          onClose={() => {
+            setIsEditing(false);
+            setEditModalData({});
+          }}
+          leg={editModalData}
+          onModify={handleModifyLeg}
+          onDelete={handleDeleteLeg}
+        />
+      )}
     </Box>
   );
 }

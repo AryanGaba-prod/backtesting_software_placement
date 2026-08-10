@@ -1,16 +1,13 @@
 // components/modals/NoOfLots.jsx (Matched to OptionChain dark/indigo theme)
 import React, { useEffect, useState } from "react";
+import { Modal, Box, Typography, Chip, IconButton } from "@mui/material";
+import { X } from "lucide-react";
+import { PrimaryTextField } from "../../../../../components/ui/Input";
+import { COLORS } from "../../../../../constants/colors";
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  Typography,
-  Box,
-  Chip,
-} from "@mui/material";
+  PrimaryButton,
+  SecondaryButton,
+} from "../../../../../components/ui/Button";
 
 const NoOfLots = ({
   openModal,
@@ -19,7 +16,7 @@ const NoOfLots = ({
   setLegsData,
   legsData,
 }) => {
-  const [price, setPrice] = useState(0);
+  const [price, setPrice] = useState("");
   const [lots, setLots] = useState(1);
 
   useEffect(() => {
@@ -28,45 +25,45 @@ const NoOfLots = ({
         modalData?.option === "CE"
           ? modalData?.data?.CallLTP
           : modalData?.data?.PutLTP;
-      setPrice(Number(entryPrice) || 0);
+      setPrice(
+        entryPrice !== undefined && entryPrice !== null ? entryPrice : ""
+      );
     }
   }, [modalData]);
 
   const onChangePrice = (event) => {
-    setPrice(Number(event.target.value));
+    const val = event.target.value;
+    setPrice(val === "" ? "" : Number(val));
   };
 
   const onChangeLots = (event) => {
-    setLots(Number(event.target.value));
+    const val = event.target.value;
+    setLots(val === "" ? "" : Number(val));
   };
 
   const handleAddPosition = () => {
     const updatedObject = {
       ...modalData,
-      Lots: lots,
-      EntryPrice: price,
-      ExitPrice: 0,
-      Status: "open",
+      lots: Number(lots) || 1,
+      entryPrice: Number(price) || 0,
+      exitPrice: 0,
+      status: "open",
     };
 
     setLegsData([...legsData, updatedObject]);
-    setOpenModal(false);
-    setPrice(0);
-    setLots(1);
+    handleClose();
   };
 
   const handleClose = () => {
     setOpenModal(false);
-    setPrice(0);
+    setPrice("");
     setLots(1);
   };
 
   return (
-    <Dialog
+    <Modal
       open={openModal}
       onClose={handleClose}
-      maxWidth="xs"
-      fullWidth
       slotProps={{
         backdrop: {
           sx: {
@@ -75,180 +72,102 @@ const NoOfLots = ({
           },
         },
       }}
-      PaperProps={{
-        sx: {
-          backgroundColor: "#1a2332",
-          color: "#f9fafb",
-          borderRadius: { xs: "1rem", sm: "1.5rem" },
-          border: "2px solid #4f46e5",
-          boxShadow: "0 8px 32px rgba(0, 0, 0, 0.6)",
-          m: { xs: 2, sm: 0 },
-        },
-      }}
     >
-      <DialogTitle
+      <Box
         sx={{
-          pb: 1,
-          bgcolor: "#0f1729",
-          borderBottom: "2px solid #4f46e5",
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
+          width: { xs: "90%", sm: 400 },
+          maxWidth: "100%",
+          borderRadius: { xs: "1rem", sm: "1.5rem" },
+          background: COLORS.MODAL_BG_COLOR,
+          color: "#f9fafb",
+          boxShadow: "0 8px 32px rgba(0,0,0,0.8)",
+          overflow: "hidden",
         }}
       >
-        <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
-          <Chip
-            label={modalData?.type}
-            sx={{
-              fontWeight: 700,
-              fontSize: { xs: "0.7rem", sm: "0.8rem" },
-              color: "#ffffff",
-              bgcolor: modalData?.type === "BUY" ? "#16a34a" : "#dc2626",
-              boxShadow:
-                modalData?.type === "BUY"
-                  ? "0 2px 8px rgba(22, 163, 74, 0.4)"
-                  : "0 2px 8px rgba(220, 38, 38, 0.4)",
-            }}
-          />
-          <Chip
-            label={modalData?.option}
-            variant="outlined"
-            sx={{
-              fontWeight: 700,
-              color: "#a5b4fc",
-              borderColor: "#4f46e5",
-              fontSize: { xs: "0.7rem", sm: "0.8rem" },
-            }}
-          />
-        </Box>
-      </DialogTitle>
-
-      <DialogContent dividers sx={{ borderColor: "#2d3748", bgcolor: "#1a2332" }}>
-        <Typography
-          variant="subtitle2"
-          gutterBottom
-          fontWeight={500}
-          align="center"
-          sx={{
-            color: "#94A3B8",
-            fontSize: { xs: "0.75rem", sm: "0.875rem" },
-          }}
-        >
-          {modalData?.stockName}
-          {modalData?.data?.ratedate_x} |&nbsp;
-          <Box component="span" sx={{ color: "#818cf8", fontWeight: 700 }}>
-            {modalData?.data?.StrikePrice}
-            {modalData?.option}
-          </Box>
-        </Typography>
-
+        {/* ── Header ── */}
         <Box
-          mt={2}
-          display="flex"
-          flexDirection="column"
-          justifyContent="center"
-          alignItems="center"
-          gap={2}
+          sx={{
+            p: 2,
+            borderBottom: "1px solid #2d3748",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
         >
-          <TextField
-            label="Entry Price"
-            type="number"
-            value={price}
-            onChange={onChangePrice}
-            inputProps={{ min: 1 }}
-            fullWidth
-            sx={{
-              "& .MuiInputLabel-root": {
-                color: "#94A3B8",
-                fontSize: { xs: "0.75rem", sm: "0.875rem" },
-              },
-              "& .MuiInputLabel-root.Mui-focused": { color: "#818cf8" },
-              "& .MuiOutlinedInput-root": {
-                bgcolor: "#0f1729",
-                borderRadius: "0.5rem",
-                "& fieldset": { borderColor: "#2d3748" },
-                "&:hover fieldset": { borderColor: "#4f46e5" },
-                "&.Mui-focused fieldset": { borderColor: "#4f46e5", borderWidth: "2px" },
-                "& input": {
-                  color: "#f9fafb",
-                  fontSize: { xs: "0.875rem", sm: "1rem" },
-                },
-              },
-            }}
-          />
-          <TextField
-            label="Lots"
-            type="number"
-            value={lots}
-            onChange={onChangeLots}
-            inputProps={{ min: 1 }}
-            fullWidth
-            sx={{
-              "& .MuiInputLabel-root": {
-                color: "#94A3B8",
-                fontSize: { xs: "0.75rem", sm: "0.875rem" },
-              },
-              "& .MuiInputLabel-root.Mui-focused": { color: "#818cf8" },
-              "& .MuiOutlinedInput-root": {
-                bgcolor: "#0f1729",
-                borderRadius: "0.5rem",
-                "& fieldset": { borderColor: "#2d3748" },
-                "&:hover fieldset": { borderColor: "#4f46e5" },
-                "&.Mui-focused fieldset": { borderColor: "#4f46e5", borderWidth: "2px" },
-                "& input": {
-                  color: "#f9fafb",
-                  fontSize: { xs: "0.875rem", sm: "1rem" },
-                },
-              },
-            }}
-          />
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+            <Chip
+              label={modalData?.type || "BUY"}
+              sx={{
+                fontWeight: 700,
+                color: "#fff",
+                bgcolor: modalData?.type === "BUY" ? "#16a34a" : "#dc2626",
+                boxShadow:
+                  modalData?.type === "BUY"
+                    ? "0 2px 8px rgba(22,163,74,.4)"
+                    : "0 2px 8px rgba(220,38,38,.4)",
+              }}
+            />
+            <Chip
+              label={modalData?.option || "CE"}
+              variant="outlined"
+              sx={{ fontWeight: 700, color: "#a5b4fc", borderColor: "#4f46e5" }}
+            />
+          </Box>
+          <IconButton size="small" onClick={handleClose} sx={{ color: "#94A3B8" }}>
+            <X size={18} />
+          </IconButton>
         </Box>
-      </DialogContent>
 
-      <DialogActions
-        sx={{
-          p: 2,
-          gap: 1,
-          flexWrap: "wrap",
-          bgcolor: "#0f1729",
-          borderTop: "1px solid #2d3748",
-        }}
-      >
-        <Button
-          onClick={handleClose}
-          variant="outlined"
-          sx={{
-            color: "#f9fafb",
-            borderColor: "#4b5563",
-            borderRadius: "0.5rem",
-            fontWeight: 600,
-            "&:hover": {
-              borderColor: "#818cf8",
-              backgroundColor: "rgba(79, 70, 229, 0.08)",
-            },
-            fontSize: { xs: "0.7rem", sm: "0.875rem" },
-            flex: { xs: 1, sm: 0 },
-          }}
-        >
-          Close
-        </Button>
-        <Button
-          onClick={handleAddPosition}
-          variant="contained"
-          sx={{
-            bgcolor: "#4f46e5",
-            fontWeight: 700,
-            borderRadius: "0.5rem",
-            boxShadow: "0 2px 8px rgba(79, 70, 229, 0.5)",
-            "&:hover": {
-              bgcolor: "#4338ca",
-              boxShadow: "0 4px 12px rgba(79, 70, 229, 0.6)",
-            },
-            fontSize: { xs: "0.7rem", sm: "0.875rem" },
-            flex: { xs: 1, sm: 0 },
-          }}
-        >
-          Add Position
-        </Button>
-      </DialogActions>
-    </Dialog>
+        {/* ── Content ── */}
+        <Box sx={{ p: 2.5, borderBottom: "1px solid #2d3748" }}>
+          <Typography
+            variant="subtitle2"
+            align="center"
+            sx={{ color: "#94A3B8", fontWeight: 500, mb: 2 }}
+          >
+            {modalData?.stockName} {modalData?.data?.ratedate_x}
+            {" | "}
+            <Box component="span" sx={{ color: "#818cf8", fontWeight: 700 }}>
+              {modalData?.data?.StrikePrice}
+              {modalData?.option}
+            </Box>
+          </Typography>
+
+          <Box display="flex" flexDirection="column" gap={2}>
+            <PrimaryTextField
+              label="Entry Price"
+              type="number"
+              value={price}
+              onChange={onChangePrice}
+              inputProps={{ min: 0 }}
+              fullWidth
+            />
+            <PrimaryTextField
+              label="Lots"
+              type="number"
+              value={lots}
+              onChange={onChangeLots}
+              inputProps={{ min: 1 }}
+              fullWidth
+            />
+          </Box>
+        </Box>
+
+        {/* ── Actions ── */}
+        <Box sx={{ p: 2, display: "flex", gap: 2 }}>
+          <SecondaryButton variant="outlined" onClick={handleClose} fullWidth sx={{ px: 2.8, py: 1 }}>
+            Close
+          </SecondaryButton>
+          <PrimaryButton variant="contained" onClick={handleAddPosition} fullWidth>
+            Add Position
+          </PrimaryButton>
+        </Box>
+      </Box>
+    </Modal>
   );
 };
 

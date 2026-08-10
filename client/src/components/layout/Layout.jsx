@@ -2,6 +2,7 @@ import { Box } from '@mui/material';
 import { Outlet } from 'react-router-dom';
 import Header from '../common/Header';
 import Footer from '../common/Footer';
+import { COLORS } from '../../constants/colors';
 
 export default function PublicLayout() {
   return (
@@ -10,12 +11,11 @@ export default function PublicLayout() {
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        bgcolor: 'background.default',
+        background: COLORS.MAIN_BG_COLOR,
       }}
     >
       <Header />
 
-      {/* Page content */}
       <Box component="main" sx={{ flexGrow: 1 }}>
         <Outlet />
       </Box>

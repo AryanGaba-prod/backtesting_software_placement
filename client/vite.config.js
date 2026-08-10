@@ -8,4 +8,12 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  server: {
+    allowedHosts: [
+      'financing-supporters-pens-prefer.trycloudflare.com'
+    ]
+  }
 })
+
+
+// npx cloudflared tunnel --url http://localhost:5173

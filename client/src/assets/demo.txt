@@ -5,7 +5,7 @@ src/
 │
 ├── config/                 # Global environment configurations
 │   ├── env.ts              # Validates and exports typed process.env / import.meta.env
-│   └── constants.ts        # App-wide fixed configurations (e.g., PAGINATION_LIMIT = 20)
+│   └── constants/colorss.ts        # App-wide fixed configurations (e.g., PAGINATION_LIMIT = 20)
 │
 ├── components/             # BUSINESS-AGNOSTIC REUSABLE BUILDING BLOCKS
 │   ├── layout/             # High-level wireframe wrappers

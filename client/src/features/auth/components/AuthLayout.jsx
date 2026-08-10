@@ -1,26 +1,26 @@
 import React from "react";
 import { Box, Container } from "@mui/material";
-import { COLORS } from "../../../constant";
+import { COLORS } from "../../../constants/colors";
 
 export default function AuthLayout({ children }) {
   return (
     <Box
       sx={{
         background: COLORS.MAIN_BG_COLOR,
-        backgroundColor: "#020408", // Fallback color to ensure zero white leaks
+        backgroundColor: "#020408",
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",   // Switches alignment flow vertically
+        flexDirection: "column",
         alignItems: "center",
-        justifyContent: "flex-start", // Aligns content to the top instead of center
+        justifyContent: "flex-start",
         position: "relative",
         overflow: "hidden",
-        pt: 20, // Pushes the inner form down by 160px from the absolute top safely
-        pb: 4,  // Bottom padding so it doesn't clip on small screens
+        pt: 20, 
+        pb: 4,
         backgroundAttachment: "fixed",
       }}
     >
-      {/* Background radial glow */}
+
       <Box
         sx={{
           position: "absolute",

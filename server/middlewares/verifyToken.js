@@ -5,7 +5,7 @@ import AppError from '../utils/appError.js';
 export const verifyToken = (req, res, next) => {
   // 1. Get token from the Authorization header
   const authHeader = req.headers.authorization || req.headers.Authorization;
-  
+
   // Check if header exists and starts with 'Bearer '
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return next(new AppError('You are not logged in. Please log in to gain access.', 401));

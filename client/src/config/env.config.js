@@ -1,4 +1,3 @@
-// Read the variables from Vite's environment helper
 const baseUrl = import.meta.env.VITE_API_BASE_URL;
 const timeout = Number(import.meta.env.VITE_APP_TIMEOUT) || 10000;
 
@@ -7,7 +6,7 @@ if (!baseUrl && import.meta.env.DEV) {
 }
 
 export const ENV = {
-  BASE_URL: baseUrl || 'http://localhost:5000', // fallback for safety
+  BASE_URL: baseUrl || 'http://localhost:5000',
   TIMEOUT: timeout,
   IS_DEV: import.meta.env.DEV,
 };
